@@ -2661,7 +2661,14 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
   html.is-app .brand-logo{width:32px;height:32px;border-radius:9px;box-shadow:0 4px 10px rgba(204,34,54,.16)}
   /* 顶栏：三横 + logo + 居中的当前歌词；歌词本身不要边框和底色 */
   html.is-app .brand{gap:0;padding:0;flex:none}
-  html.is-app .mobile-menu{display:grid!important;color:var(--ink)!important;background:transparent!important;border:0!important}
+  html.is-app .mobile-menu{
+    display:grid!important;place-items:center!important;
+    width:34px!important;height:34px!important;padding:0!important;
+    border-radius:50%!important;color:var(--forest)!important;
+    background:rgba(255,255,255,.6)!important;
+    border:1px solid rgba(255,255,255,.8)!important;
+    box-shadow:0 2px 8px rgba(20,60,50,.08)!important;
+  }
   html.is-app .mobile-search{display:none!important}
   html.is-app .app-search{display:none!important}
   html.is-app .nav-shell{gap:8px}
@@ -2705,12 +2712,12 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
     -webkit-backdrop-filter:blur(20px) saturate(180%);
     backdrop-filter:blur(20px) saturate(180%);
   }
-  /* 顶栏右侧图标按钮：实色圆形底，任何皮肤下都不会透出后面的内容 */
+  /* 顶栏图标按钮：60% 半透明磨砂圆底，既不是纯白也不是全透明 */
   html.is-app .header-actions .update-button,
   html.is-app .header-actions .theme-trigger{
     width:34px!important;height:34px!important;padding:0!important;
     border-radius:50%!important;display:inline-grid!important;place-items:center!important;
-    background:#fff!important;border:1px solid rgba(20,60,50,.1)!important;
+    background:rgba(255,255,255,.6)!important;border:1px solid rgba(255,255,255,.8)!important;
     box-shadow:0 2px 8px rgba(20,60,50,.08)!important;color:var(--forest)!important;
   }
   html.is-app .header-actions .update-button .icon,
@@ -2748,8 +2755,9 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
   }
   [data-theme="dark"].is-app .site-header{background:transparent!important;border-bottom-color:rgba(255,255,255,.12)!important;box-shadow:0 8px 24px rgba(0,0,0,.36)!important}
   [data-theme="dark"].is-app .site-header:before{background:rgba(21,34,29,.62)}
+  [data-theme="dark"].is-app .mobile-menu,
   [data-theme="dark"].is-app .header-actions .update-button,
-  [data-theme="dark"].is-app .header-actions .theme-trigger{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.18)!important;color:#fff!important}
+  [data-theme="dark"].is-app .header-actions .theme-trigger{background:rgba(255,255,255,.18)!important;border-color:rgba(255,255,255,.3)!important;color:#fff!important}
   [data-theme="dark"].is-app .header-actions .update-button .icon,
   [data-theme="dark"].is-app .header-actions .theme-trigger .icon{color:#fff!important}
   [data-theme="dark"].is-app .mini-player,
