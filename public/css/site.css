@@ -2685,15 +2685,25 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
   html.is-app .install-button{display:none!important}
   html.is-app .nav-shell{gap:8px}
   html.is-app .header-actions{gap:6px;flex:none}
-  /* 顶栏使用稳定的半透明底色 + 阴影；不再叠加 backdrop-filter，
-     部分安卓 WebView 在 sticky + 模糊时会吃掉自身背景色，导致整条顶栏看起来全透明。 */
+  /* 顶栏背景交给伪元素：安卓 WebView 在“元素自身 + backdrop-filter”时会吃掉背景色，
+     把 60% 底色和模糊拆到 :before / :after 上，模糊失效时底色仍在 */
   html.is-app .site-header{
     position:sticky!important;top:0!important;z-index:40!important;
-    background:rgba(255,255,255,.86)!important;
-    border-bottom:1px solid rgba(20,60,50,.09)!important;
-    box-shadow:0 8px 24px rgba(20,60,50,.1)!important;
+    background:transparent!important;
+    border-bottom:1px solid rgba(20,60,50,.1)!important;
+    box-shadow:0 8px 24px rgba(20,60,50,.12)!important;
     backdrop-filter:none!important;
     -webkit-backdrop-filter:none!important;
+    isolation:isolate;
+  }
+  html.is-app .site-header:before{
+    content:'';position:absolute;left:0;right:0;top:0;bottom:0;z-index:-1;pointer-events:none;
+    background:rgba(255,255,255,.6);
+  }
+  html.is-app .site-header:after{
+    content:'';position:absolute;left:0;right:0;top:0;bottom:0;z-index:-2;pointer-events:none;
+    -webkit-backdrop-filter:blur(20px) saturate(180%);
+    backdrop-filter:blur(20px) saturate(180%);
   }
   /* 顶栏右侧图标按钮：实色圆形底，任何皮肤下都不会透出后面的内容 */
   html.is-app .header-actions .update-button,
@@ -2736,24 +2746,24 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
     backdrop-filter:blur(30px) saturate(170%)!important;
     -webkit-backdrop-filter:blur(30px) saturate(170%)!important;
   }
-  [data-theme="dark"].is-app .site-header{background:rgba(21,34,29,.9)!important;border-bottom-color:rgba(255,255,255,.1)!important;box-shadow:0 8px 24px rgba(0,0,0,.32)!important}
+  [data-theme="dark"].is-app .site-header{background:transparent!important;border-bottom-color:rgba(255,255,255,.12)!important;box-shadow:0 8px 24px rgba(0,0,0,.36)!important}
+  [data-theme="dark"].is-app .site-header:before{background:rgba(21,34,29,.62)}
   [data-theme="dark"].is-app .header-actions .update-button,
   [data-theme="dark"].is-app .header-actions .theme-trigger{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.18)!important;color:#fff!important}
   [data-theme="dark"].is-app .header-actions .update-button .icon,
   [data-theme="dark"].is-app .header-actions .theme-trigger .icon{color:#fff!important}
   [data-theme="dark"].is-app .mini-player,
   [data-theme="dark"].is-app .mobile-tabbar{background:rgba(21,34,29,.86)!important;border-top-color:rgba(255,255,255,.1)!important}
-  [data-theme="glass"].is-app .site-header,
+  [data-theme="glass"].is-app .site-header{background:transparent!important}
+  [data-theme="glass"].is-app .site-header:before{background:rgba(255,255,255,.62)}
   [data-theme="glass"].is-app .mini-player,
   [data-theme="glass"].is-app .mobile-tabbar{background:rgba(255,255,255,.82)!important}
-  /* 不支持背景模糊的老 WebView：退回接近实色，绝不透明成一片 */
+  /* 不支持背景模糊的老 WebView：底部播放条与标签栏退回接近实色 */
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-    html.is-app .site-header{background:rgba(255,255,255,.96)!important}
     html.is-app .mini-player,
-    html.is-app .mobile-tabbar{background:rgba(255,255,255,.96)!important}
-    [data-theme="dark"].is-app .site-header,
+    html.is-app .mobile-tabbar{background:rgba(255,255,255,.94)!important}
     [data-theme="dark"].is-app .mini-player,
-    [data-theme="dark"].is-app .mobile-tabbar{background:rgba(21,34,29,.97)!important}
+    [data-theme="dark"].is-app .mobile-tabbar{background:rgba(21,34,29,.95)!important}
   }
   [data-theme="dark"].is-app .app-top-lyric-text{--lyric-dim:rgba(234,246,241,.66);--lyric-sung:#7ff0d4}
 }
@@ -2780,4 +2790,22 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
   [data-theme="glass"] .site-header .main-nav a{color:#0b332b;background:rgba(16,68,58,.06)}
   [data-theme="glass"] .site-header .main-nav a:hover,
   [data-theme="glass"] .site-header .main-nav a.active{color:#fff;background:#10644f}
+}
+
+/* ---------- 手机顶栏磨砂底：网页版与 App 统一 60% 半透明 ----------
+   底色和模糊拆到伪元素：:.site-header 自身保持透明，
+   :before 提供 60% 底色（绝不会被 WebView 吃掉），:after 负责磨砂模糊。 */
+@media(max-width:680px){
+  body .site-header{background:transparent!important;isolation:isolate}
+  body .site-header:before{
+    content:'';position:absolute;left:0;right:0;top:0;bottom:0;z-index:-1;pointer-events:none;
+    background:rgba(255,255,255,.6);
+  }
+  body .site-header:after{
+    content:'';position:absolute;left:0;right:0;top:0;bottom:0;z-index:-2;pointer-events:none;
+    -webkit-backdrop-filter:blur(20px) saturate(180%);
+    backdrop-filter:blur(20px) saturate(180%);
+  }
+  [data-theme="dark"] body .site-header:before{background:rgba(21,34,29,.62)}
+  [data-theme="glass"] body .site-header:before{background:rgba(255,255,255,.62)}
 }

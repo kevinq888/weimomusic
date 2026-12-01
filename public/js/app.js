@@ -959,10 +959,12 @@
     }
     if (index !== lyricsActiveLine) syncLyricsTrack(index);
     if (!line) return;
-    // KTV 式进度填充：LRC 的句长通常含尾音和留白，按整段会越唱越慢，
-    // 压缩到 85% 让颜色边界基本追平真实演唱
+    // 按字数估算这一句真正在唱的时间（中文歌约 2.5 字/秒），再用下一句时间封顶：
+    // 避免间奏、尾音很长时把高亮拖成“唱完了进度还在慢慢爬”
     const next = lyricLines[index + 1];
-    const length = Math.max(1.2, (next ? next.time : line.time + 5) - line.time) * 0.85;
+    const gap = Math.max(0.4, (next ? next.time : line.time + 5) - line.time);
+    const chars = Array.from(line.text || '').filter(ch => ch.trim()).length || 1;
+    const length = Math.min(gap, Math.max(1, chars * 0.4));
     const ratio = Math.max(0, Math.min(1, (time - line.time) / length));
     singLyricLine(lyricTextNode, ratio);
     singLyricLine(topLyricText, ratio);
