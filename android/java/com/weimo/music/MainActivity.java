@@ -88,6 +88,10 @@ public class MainActivity extends Activity {
     private int probeRound;
     private String shownLog = "";
     private static MainActivity current;
+    /** Activity 是否在前台：Android 8+ 不允许从后台上下文启动 Service。 */
+    private boolean foreground = true;
+    /** 后台期间被系统拒绝的服务启动，回到前台后再补上。 */
+    private boolean servicePending;
 
     /** 绑定 :node 进程，它一旦崩溃能立刻显示日志，而不是干等超时。 */
     private final ServiceConnection nodeConnection = new NodeConnection(this);
@@ -132,8 +136,12 @@ public class MainActivity extends Activity {
         if (variant <= 2) {
             BootLog.append("run: retry with variant=" + variant);
             showSplashText("本地服务启动失败，正在尝试第 " + (variant + 1) + " 种启动方式…");
-            startNodeService();
-            probe(0);
+            if (foreground) {
+                startNodeService();
+                probe(0);
+            } else {
+                servicePending = true;
+            }
             return;
         }
         showLogPage("本地服务进程异常退出", BootLog.read());
@@ -151,6 +159,24 @@ public class MainActivity extends Activity {
                         + "font-family:sans-serif;font-size:15px;text-align:center;padding:24px'>"
                         + text + "</body></html>",
                 "text/html", "utf-8", null);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        foreground = true;
+        if (servicePending) {
+            servicePending = false;
+            BootLog.append("run: foreground, start pending service");
+            startNodeService();
+            probe(0);
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        foreground = false;
+        super.onStop();
     }
 
     /** 从后台回到前台：先用上一帧/底色盖住 WebView，确认页面真的有内容再揭开。 */
@@ -172,6 +198,9 @@ public class MainActivity extends Activity {
             return;
         }
         if (web == null) return;
+        // 回到前台补一次服务启动：后台期间 :node 进程可能被系统回收，
+        // 而在后台上下文调用 startService 会被系统拒绝（Android 8+）。
+        if (booted) startNodeService();
         ui.postDelayed(() -> {
             if (web == null || isFinishing()) return;
             String url = web.getUrl();
@@ -418,8 +447,14 @@ public class MainActivity extends Activity {
         }
         buildUi();
         showSplash();
-        startNodeService();
-        probe(0);
+        if (foreground) {
+            startNodeService();
+            probe(0);
+        } else {
+            // 后台被回收渲染进程时，Android 8+ 禁止启动 Service；
+            // 先记下来回到前台再拉起，避免 BackgroundServiceStartNotAllowedException。
+            servicePending = true;
+        }
     }
 
     /** 通知卡片被左右滑掉时调用：确认页面暂停后结束任务，并杀干净进程。 */
@@ -705,15 +740,27 @@ public class MainActivity extends Activity {
     }
 
     private void startNodeService() {
+        Intent intent = new Intent(this, NodeService.class);
+        intent.putExtra(NodeService.EXTRA_VARIANT, variant);
         try {
-            Intent intent = new Intent(this, NodeService.class);
-            intent.putExtra(NodeService.EXTRA_VARIANT, variant);
-            startService(intent);
-            bindService(intent, nodeConnection, Context.BIND_AUTO_CREATE);
-            BootLog.append("run: node service requested variant=" + variant);
+            if (foreground) {
+                startService(intent);
+            } else {
+                // Android 8+：后台上下文启动 Service 会抛 BackgroundServiceStartNotAllowedException，
+                // 这里主动跳过并等待回到前台，不能让它打断后续的 bind。
+                servicePending = true;
+                BootLog.append("run: service start deferred (background)");
+            }
         } catch (Throwable error) {
+            servicePending = true;
             BootLog.append("java: service start failed: " + Log.getStackTraceString(error));
         }
+        try {
+            bindService(intent, nodeConnection, Context.BIND_AUTO_CREATE);
+        } catch (Throwable error) {
+            BootLog.append("java: service bind failed: " + Log.getStackTraceString(error));
+        }
+        BootLog.append("run: node service requested variant=" + variant);
     }
 
     private void probe(int attempt) {
@@ -1181,6 +1228,11 @@ public class MainActivity extends Activity {
                 return;
             }
             if (attempt >= MAX_ATTEMPTS) {
+                // 页面其实已经就绪时，这一轮探测多半是切后台前的旧任务，不能拿它把正常页面顶成日志页。
+                if (host.pageReady || host.ready) {
+                    BootLog.append("run: server probe timeout ignored (page ready)");
+                    return;
+                }
                 BootLog.append("run: server timeout");
                 host.showLogPage("本地服务启动超时", BootLog.read());
                 return;

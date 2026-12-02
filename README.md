@@ -6,18 +6,18 @@
 
 桌面版提供 Windows 和 macOS 安装包。下载后按系统提示完成安装；桌面版支持系统托盘和黑胶悬浮球。手机和平板请直接访问[在线版](https://weimomusic.onrender.com/)，或按下方说明添加到主屏幕。
 
-### v1.2.50（当前版本）
+### v1.2.51（当前版本）
 
-- 手机 App 顶栏的三横、更新、皮肤按钮改为真正看得见的 60% 半透明磨砂圆底（灰绿玻璃色，能透出顶栏底色），不再是与顶栏融为一体的死白圆片。
-- 资源与 Service Worker 缓存版本同步提升，更新后立即生效。
+- 修复切后台后报 `BackgroundServiceStartNotAllowedException`：渲染进程在后台被回收时不再直接启动本地服务，而是回到前台再拉起。
+- 修复切回前台只探测不重启服务导致的“server timeout”日志页：回到前台会先补启动内置服务，并在页面已就绪时忽略过期的探测超时。
 
 | 系统 | 下载 |
 | --- | --- |
-| Android（arm64-v8a） | [weimomusic-1.2.50-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.50/weimomusic-1.2.50-android-arm64-v8a.apk) |
-| iPhone / iPad（PWA） | [weimomusic-1.2.50-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.50/weimomusic-1.2.50-iphone.zip) |
-| macOS（Apple 芯片） | [weimomusic-1.2.50-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.50/weimomusic-1.2.50-mac-arm64.dmg) |
-| macOS（Intel） | [weimomusic-1.2.50-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.50/weimomusic-1.2.50-mac-x64.dmg) |
-| Windows（64 位） | [weimomusic-1.2.50-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.50/weimomusic-1.2.50-windows-x64.exe) |
+| Android（arm64-v8a） | [weimomusic-1.2.51-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.51/weimomusic-1.2.51-android-arm64-v8a.apk) |
+| iPhone / iPad（PWA） | [weimomusic-1.2.51-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.51/weimomusic-1.2.51-iphone.zip) |
+| macOS（Apple 芯片） | [weimomusic-1.2.51-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.51/weimomusic-1.2.51-mac-arm64.dmg) |
+| macOS（Intel） | [weimomusic-1.2.51-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.51/weimomusic-1.2.51-mac-x64.dmg) |
+| Windows（64 位） | [weimomusic-1.2.51-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.51/weimomusic-1.2.51-windows-x64.exe) |
 
 ## 本地运行
 
