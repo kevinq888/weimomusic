@@ -1,28 +1,28 @@
 {
-  "tag_name": "v1.2.51",
+  "tag_name": "v1.2.52",
   "draft": false,
   "prerelease": false,
   "assets": [
     {
-      "name": "1.2.51-mac-arm64.zip",
+      "name": "1.2.52-mac-arm64.zip",
       "state": "uploaded",
-      "size": 112742377,
-      "digest": "sha256:065a6ecb82ac6ac1c0324e496e075725fb669038574108e399b4f69e98f39f80",
-      "browser_download_url": "https://github.com/kevinq888/weimomusic/releases/download/v1.2.51/1.2.51-mac-arm64.zip"
+      "size": 112740460,
+      "digest": "sha256:6e3b0ce53ba103bb74d86818997402db34c4b8d2e5c2c149644860e4590e6cf6",
+      "browser_download_url": "https://github.com/kevinq888/weimomusic/releases/download/v1.2.52/1.2.52-mac-arm64.zip"
     },
     {
-      "name": "1.2.51-mac-x64.zip",
+      "name": "1.2.52-mac-x64.zip",
       "state": "uploaded",
-      "size": 119013365,
-      "digest": "sha256:85c4096b39e485d242b0935d0e22afc1f66d4f2c4a805a93b48cd6a5720e2ba3",
-      "browser_download_url": "https://github.com/kevinq888/weimomusic/releases/download/v1.2.51/1.2.51-mac-x64.zip"
+      "size": 119020429,
+      "digest": "sha256:edb78d567c25d4395d3e6fa30a214767dfd7670b8a685b109613465c33cbdc22",
+      "browser_download_url": "https://github.com/kevinq888/weimomusic/releases/download/v1.2.52/1.2.52-mac-x64.zip"
     },
     {
-      "name": "1.2.51-windows-x64.zip",
+      "name": "1.2.52-windows-x64.zip",
       "state": "uploaded",
-      "size": 103057107,
-      "digest": "sha256:dde226ad8b532dbf5bde92a77dc190310a90de3e301adbf31cbc30b53c2b84da",
-      "browser_download_url": "https://github.com/kevinq888/weimomusic/releases/download/v1.2.51/1.2.51-windows-x64.zip"
+      "size": 103056996,
+      "digest": "sha256:895d90d53837c7a55f1a06da10427c0d9dab8a0d17cd17863967a5022818d57c",
+      "browser_download_url": "https://github.com/kevinq888/weimomusic/releases/download/v1.2.52/1.2.52-windows-x64.zip"
     }
   ]
 }
