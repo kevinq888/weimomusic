@@ -2665,7 +2665,7 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
     display:grid!important;place-items:center!important;
     width:34px!important;height:34px!important;padding:0!important;
     border-radius:50%!important;color:var(--forest)!important;
-    background:rgba(23,60,54,.14)!important;
+    background:rgba(23,60,54,.22)!important;
     border:1px solid rgba(23,60,54,.2)!important;
     box-shadow:0 2px 6px rgba(20,60,50,.1)!important;
   }
@@ -2696,7 +2696,7 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
      模糊单独放一层透明伪元素，避免“背景 + backdrop-filter 同时存在”被吃掉。 */
   html.is-app .site-header{
     position:sticky!important;top:0!important;z-index:40!important;
-    background:rgba(255,255,255,.6)!important;
+    background:rgba(255,255,255,.97)!important;
     border-bottom:1px solid rgba(20,60,50,.1)!important;
     box-shadow:0 8px 24px rgba(20,60,50,.12)!important;
     backdrop-filter:none!important;
@@ -2706,8 +2706,8 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
   html.is-app .site-header:before{content:none!important;display:none!important}
   html.is-app .site-header:after{
     content:'';position:absolute;left:0;right:0;top:0;bottom:0;z-index:0;pointer-events:none;
-    -webkit-backdrop-filter:blur(18px) saturate(160%);
-    backdrop-filter:blur(18px) saturate(160%);
+    -webkit-backdrop-filter:blur(26px) saturate(170%);
+    backdrop-filter:blur(26px) saturate(170%);
   }
   html.is-app .site-header .nav-shell{position:relative;z-index:1}
   /* 顶栏图标按钮：60% 半透明磨砂圆底，透出顶栏底色而不是一块死白 */
@@ -2715,7 +2715,7 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
   html.is-app .header-actions .theme-trigger{
     width:34px!important;height:34px!important;padding:0!important;
     border-radius:50%!important;display:inline-grid!important;place-items:center!important;
-    background:rgba(23,60,54,.14)!important;border:1px solid rgba(23,60,54,.2)!important;
+    background:rgba(23,60,54,.22)!important;border:1px solid rgba(23,60,54,.2)!important;
     box-shadow:0 2px 6px rgba(20,60,50,.1)!important;color:var(--forest)!important;
   }
   html.is-app .header-actions .update-button .icon,
@@ -2751,15 +2751,15 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
     backdrop-filter:blur(30px) saturate(170%)!important;
     -webkit-backdrop-filter:blur(30px) saturate(170%)!important;
   }
-  [data-theme="dark"].is-app .site-header{background:rgba(21,34,29,.62)!important;border-bottom-color:rgba(255,255,255,.12)!important;box-shadow:0 8px 24px rgba(0,0,0,.36)!important}
+  [data-theme="dark"].is-app .site-header{background:rgba(21,34,29,.96)!important;border-bottom-color:rgba(255,255,255,.12)!important;box-shadow:0 8px 24px rgba(0,0,0,.36)!important}
   [data-theme="dark"].is-app .mobile-menu,
   [data-theme="dark"].is-app .header-actions .update-button,
-  [data-theme="dark"].is-app .header-actions .theme-trigger{background:rgba(255,255,255,.16)!important;border-color:rgba(255,255,255,.26)!important;color:#fff!important}
+  [data-theme="dark"].is-app .header-actions .theme-trigger{background:rgba(255,255,255,.26)!important;border-color:rgba(255,255,255,.26)!important;color:#fff!important}
   [data-theme="dark"].is-app .header-actions .update-button .icon,
   [data-theme="dark"].is-app .header-actions .theme-trigger .icon{color:#fff!important}
   [data-theme="dark"].is-app .mini-player,
   [data-theme="dark"].is-app .mobile-tabbar{background:rgba(21,34,29,.86)!important;border-top-color:rgba(255,255,255,.1)!important}
-  [data-theme="glass"].is-app .site-header{background:rgba(255,255,255,.62)!important}
+  [data-theme="glass"].is-app .site-header{background:rgba(255,255,255,.97)!important}
   [data-theme="glass"].is-app .mini-player,
   [data-theme="glass"].is-app .mobile-tabbar{background:rgba(255,255,255,.82)!important}
   /* 不支持背景模糊的老 WebView：底部播放条与标签栏退回接近实色 */
@@ -2800,14 +2800,14 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
    底色直接写在顶栏元素上；模糊放在一层透明的 :after 上，
    这样安卓 WebView 不会再把整块底色合成丢。 */
 @media(max-width:680px){
-  body .site-header{background:rgba(255,255,255,.6)!important}
+  body .site-header{background:rgba(255,255,255,.97)!important}
   body .site-header:before{content:none!important;display:none!important}
   body .site-header:after{
     content:'';position:absolute;left:0;right:0;top:0;bottom:0;z-index:0;pointer-events:none;
-    -webkit-backdrop-filter:blur(18px) saturate(160%);
-    backdrop-filter:blur(18px) saturate(160%);
+    -webkit-backdrop-filter:blur(26px) saturate(170%);
+    backdrop-filter:blur(26px) saturate(170%);
   }
   body .site-header .nav-shell{position:relative;z-index:1}
-  [data-theme="dark"] body .site-header{background:rgba(21,34,29,.62)!important}
-  [data-theme="glass"] body .site-header{background:rgba(255,255,255,.62)!important}
+  [data-theme="dark"] body .site-header{background:rgba(21,34,29,.96)!important}
+  [data-theme="glass"] body .site-header{background:rgba(255,255,255,.97)!important}
 }

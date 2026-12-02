@@ -6,18 +6,18 @@
 
 桌面版提供 Windows 和 macOS 安装包。下载后按系统提示完成安装；桌面版支持系统托盘和黑胶悬浮球。手机和平板请直接访问[在线版](https://weimomusic.onrender.com/)，或按下方说明添加到主屏幕。
 
-### v1.2.53（当前版本）
+### v1.2.55（当前版本）
 
-- 顶栏补上真正的磨砂模糊：60% 白色底仍直接写在元素上，模糊单独放在一层透明伪元素里，页面内容滑到顶栏下会被模糊成磨砂，而不是一条条文字幽灵。
-- 断点续传进度只增不减：原生端重启下载时先把上次进度读回来，前端再用已显示百分比做下限，进度条不会再先清零再涨回去。
+- 顶栏加实到接近不透（浅色 97% / 暗夜 96% / 毛玻璃 97%，26px 磨砂），页面内容滑到顶栏下不再透出文字轮廓；顶栏图标按钮的圆底同步加深，清晰可见。
+- 修复断点续传时进度条先闪回 0 再往回涨的问题：下载进度只增不减，续传会直接从已下载的百分比顺滑走到 100%。
 
 | 系统 | 下载 |
 | --- | --- |
-| Android（arm64-v8a） | [weimomusic-1.2.53-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.53/weimomusic-1.2.53-android-arm64-v8a.apk) |
-| iPhone / iPad（PWA） | [weimomusic-1.2.53-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.53/weimomusic-1.2.53-iphone.zip) |
-| macOS（Apple 芯片） | [weimomusic-1.2.53-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.53/weimomusic-1.2.53-mac-arm64.dmg) |
-| macOS（Intel） | [weimomusic-1.2.53-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.53/weimomusic-1.2.53-mac-x64.dmg) |
-| Windows（64 位） | [weimomusic-1.2.53-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.53/weimomusic-1.2.53-windows-x64.exe) |
+| Android（arm64-v8a） | [weimomusic-1.2.54-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.54/weimomusic-1.2.54-android-arm64-v8a.apk) |
+| iPhone / iPad（PWA） | [weimomusic-1.2.54-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.54/weimomusic-1.2.54-iphone.zip) |
+| macOS（Apple 芯片） | [weimomusic-1.2.54-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.54/weimomusic-1.2.54-mac-arm64.dmg) |
+| macOS（Intel） | [weimomusic-1.2.54-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.54/weimomusic-1.2.54-mac-x64.dmg) |
+| Windows（64 位） | [weimomusic-1.2.54-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.54/weimomusic-1.2.54-windows-x64.exe) |
 
 ## 本地运行
 

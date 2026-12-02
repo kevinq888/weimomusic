@@ -18,6 +18,24 @@
   let progressVersion = '';
   let progressFloor = 0;
   let progressTotal = 0;
+  // 已渲染过的最高百分比：同一次下载内进度条只进不退。
+  // 断点续传时原生端 done/total 会短暂归零，换版本才允许清零，避免进度条闪回 0 再涨回去。
+  let lastPercent = 0;
+  let lastPercentVersion = '';
+  function clampPercent(detail) {
+    if (state === 'downloading') {
+      const v = String(latest || '');
+      if (v !== lastPercentVersion) { lastPercentVersion = v; lastPercent = 0; }
+      if (detail && detail.progress != null) {
+        const p = Math.max(0, Math.min(100, Math.round(Number(detail.progress))));
+        if (p > lastPercent) lastPercent = p;
+      }
+      return lastPercent;
+    }
+    return detail && detail.progress != null
+      ? Math.max(0, Math.min(100, Math.round(Number(detail.progress))))
+      : 0;
+  }
   const ua = navigator.userAgent || '';
   const iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /Android/i.test(ua);
@@ -116,8 +134,9 @@
     const text = label || '检查更新';
     button.setAttribute('aria-label', text);
     button.title = text;
-    if (detail.progress != null) {
-      const percent = Math.max(0, Math.min(100, Math.round(detail.progress)));
+    // 按钮圆环进度与浮层进度条共用同一套只进不退的百分比，续传时不会先掉回 0。
+    if (state === 'downloading' || detail.progress != null) {
+      const percent = clampPercent(detail);
       button.style.setProperty('--update-progress', String(percent));
       button.dataset.progress = String(percent);
     }
@@ -150,7 +169,8 @@
     if (toastDismissed === state + latest) { toast.hidden = true; return; }
     toast.hidden = false;
     toast.dataset.state = state;
-    const percent = Math.max(0, Math.min(100, Math.round(Number(detail.progress) || 0)));
+    // 下载中用只进不退的百分比：detail.progress 缺失（续传刚拉起的瞬间）也沿用上次值，绝不画 0%。
+    const percent = clampPercent(detail);
     if (state === 'downloading') {
       toastTitle.textContent = `正在下载新版本 v${latest}`;
       toastPct.textContent = percent ? `${percent}%${detail.speed ? ' · ' + detail.speed : ''}` : '准备中…';
@@ -476,8 +496,10 @@
     const info = nativeStatus();
     if (info.status === 'downloading' && info.version && compare(info.version, readCurrentVersion()) > 0) {
       latest = String(info.version);
-      setState('downloading', `正在继续下载 v${latest}…`);
+      // 先让 pollNative 读原生已恢复的 done/total 把进度画出来，再补文案；
+      // 若先 setState（不带 progress）会被 clampPercent 当成新版本画成 0%，造成闪回。
       pollNative();
+      setState('downloading', `正在继续下载 v${latest}…`);
     }
   }
 })();
