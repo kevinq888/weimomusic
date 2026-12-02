@@ -13,6 +13,11 @@
   const DOWNLOAD_KEY = 'weimo-apk-download';   // 手机浏览器已下载的安装包版本
   const REFRESH_KEY = 'weimo-pwa-refresh';     // iPhone 已为哪个版本刷新过页面
   const INSTALL_KEY = 'weimo-install-pending'; // 安卓已调起安装器、等待重启生效的版本
+  // 断点续传时进度只能前进：原生端重新发起下载的瞬间 done/total 会短暂归零，
+  // 这里用已经显示过的百分比做下限，避免进度条先清零再涨回去。
+  let progressVersion = '';
+  let progressFloor = 0;
+  let progressTotal = 0;
   const ua = navigator.userAgent || '';
   const iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /Android/i.test(ua);
@@ -292,11 +297,25 @@
   function pollNative() {
     clearTimeout(pollTimer);
     if (kind !== 'android-native') return;
+    if (String(latest) !== progressVersion) {
+      // 换了目标版本才允许进度重新从 0 开始
+      progressVersion = String(latest);
+      progressFloor = 0;
+      progressTotal = 0;
+    }
     const info = nativeStatus();
     const total = Number(info.total || 0);
     const done = Number(info.done || 0);
     if (info.status === 'downloading' && String(info.version) === String(latest)) {
-      const percent = total ? Math.floor((done / total) * 100) : 0;
+      if (total > 0 && total !== progressTotal) {
+        progressTotal = total;
+        progressFloor = 0;
+      }
+      if (total > 0) {
+        const raw = Math.floor((done / total) * 100);
+        progressFloor = Math.max(progressFloor, Math.min(100, raw));
+      }
+      const percent = progressFloor;
       const speed = formatSpeed(Number(info.speed || 0));
       setState('downloading', `正在后台下载新版本 v${latest} · ${percent}%${speed ? ' · ' + speed : ''}`, { progress: percent, speed });
       pollTimer = setTimeout(pollNative, 800);
@@ -304,6 +323,7 @@
     }
     if (info.status === 'done' && String(info.version) === String(latest)) {
       if (compare(latest, readCurrentVersion()) <= 0) { setState('latest', upToDateLabel()); return; }
+      progressFloor = 100;
       setState('ready', `新版本 v${latest} 已就绪，点击更新`, { progress: 100 });
       if (pendingInstall) { pendingInstall = false; install(); }
       return;

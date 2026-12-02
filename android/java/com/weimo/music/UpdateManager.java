@@ -95,8 +95,34 @@ final class UpdateManager {
             final Context app = context.getApplicationContext();
             final File target = new File(updatesDir(app), safeName);
             metaFile = new File(target.getPath() + ".part.meta");
+            // 断点续传：先把上次落盘的进度读回来，start() 之后的第一帧进度就不是 0。
+            restoreProgress(url);
             new Thread(() -> run(gen, url, target), "update-download").start();
             return true;
+        }
+    }
+
+    /** 只恢复进度用于展示，真正续传仍由 run() 里的 loadMeta 校验文件大小后决定。 */
+    private static void restoreProgress(String url) {
+        File meta = metaFile;
+        if (meta == null || !meta.exists()) return;
+        try {
+            JSONObject json = new JSONObject(readText(meta));
+            if (!url.equals(json.optString("url"))) return;
+            JSONArray segs = json.optJSONArray("segs");
+            if (segs == null || segs.length() != SEGMENTS) return;
+            long size = json.optLong("total");
+            if (size > 0) total = size;
+            for (int i = 0; i < SEGMENTS; i++) {
+                JSONObject seg = segs.getJSONObject(i);
+                long start = seg.optLong("start");
+                long end = seg.optLong("end");
+                long doneBytes = seg.optLong("done");
+                segStart[i] = start;
+                segEnd[i] = end;
+                segDone[i] = Math.max(0, Math.min(doneBytes, end - start + 1));
+            }
+        } catch (Throwable ignored) {
         }
     }
 

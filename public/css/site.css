@@ -2692,10 +2692,8 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
   html.is-app .install-button{display:none!important}
   html.is-app .nav-shell{gap:8px}
   html.is-app .header-actions{gap:6px;flex:none}
-  /* 安卓 WebView 对“负 z-index 伪元素 + sticky/隔离层”的合成不可靠，
-     会把 60% 底色画到页面背后，表现为整条顶栏全透明。
-     这里直接把 60% 底色放在元素自身，并且不叠加 backdrop-filter
-     （两者同时存在才会被 WebView 吃掉背景）。 */
+  /* 底色必须直接写在元素上（伪元素负 z-index 会被 WebView 合成到页面背后）；
+     模糊单独放一层透明伪元素，避免“背景 + backdrop-filter 同时存在”被吃掉。 */
   html.is-app .site-header{
     position:sticky!important;top:0!important;z-index:40!important;
     background:rgba(255,255,255,.6)!important;
@@ -2703,9 +2701,15 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
     box-shadow:0 8px 24px rgba(20,60,50,.12)!important;
     backdrop-filter:none!important;
     -webkit-backdrop-filter:none!important;
+    isolation:isolate;
   }
-  html.is-app .site-header:before,
-  html.is-app .site-header:after{content:none!important;display:none!important}
+  html.is-app .site-header:before{content:none!important;display:none!important}
+  html.is-app .site-header:after{
+    content:'';position:absolute;left:0;right:0;top:0;bottom:0;z-index:0;pointer-events:none;
+    -webkit-backdrop-filter:blur(18px) saturate(160%);
+    backdrop-filter:blur(18px) saturate(160%);
+  }
+  html.is-app .site-header .nav-shell{position:relative;z-index:1}
   /* 顶栏图标按钮：60% 半透明磨砂圆底，透出顶栏底色而不是一块死白 */
   html.is-app .header-actions .update-button,
   html.is-app .header-actions .theme-trigger{
@@ -2793,12 +2797,17 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
 }
 
 /* ---------- 手机顶栏磨砂底：网页版与 App 统一 60% 半透明 ----------
-   直接写在顶栏元素上。安卓 WebView 里负 z-index 伪元素会掉到页面背后，
-   不能再依赖 :before 提供底色。 */
+   底色直接写在顶栏元素上；模糊放在一层透明的 :after 上，
+   这样安卓 WebView 不会再把整块底色合成丢。 */
 @media(max-width:680px){
   body .site-header{background:rgba(255,255,255,.6)!important}
-  body .site-header:before,
-  body .site-header:after{content:none!important;display:none!important}
+  body .site-header:before{content:none!important;display:none!important}
+  body .site-header:after{
+    content:'';position:absolute;left:0;right:0;top:0;bottom:0;z-index:0;pointer-events:none;
+    -webkit-backdrop-filter:blur(18px) saturate(160%);
+    backdrop-filter:blur(18px) saturate(160%);
+  }
+  body .site-header .nav-shell{position:relative;z-index:1}
   [data-theme="dark"] body .site-header{background:rgba(21,34,29,.62)!important}
   [data-theme="glass"] body .site-header{background:rgba(255,255,255,.62)!important}
 }
