@@ -92,6 +92,11 @@ public class MainActivity extends Activity {
     private boolean foreground = true;
     /** 后台期间被系统拒绝的服务启动，回到前台后再补上。 */
     private boolean servicePending;
+    /** 回前台连续恢复失败的次数：第一次先重载，第二次整块重建 WebView。 */
+    private int resumeFails;
+    /** 前台心跳：定时确认渲染进程还活着、页面还有内容，假死就自动复建。 */
+    private int heartbeatSeq;
+    private int heartbeatMiss;
 
     /** 绑定 :node 进程，它一旦崩溃能立刻显示日志，而不是干等超时。 */
     private final ServiceConnection nodeConnection = new NodeConnection(this);
@@ -171,11 +176,14 @@ public class MainActivity extends Activity {
             startNodeService();
             probe(0);
         }
+        startHeartbeat();
     }
 
     @Override
     protected void onStop() {
         foreground = false;
+        // 停掉待唤醒的心跳轮次，回后台后不再探测
+        heartbeatSeq++;
         super.onStop();
     }
 
@@ -183,12 +191,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        foreground = true;
         String resumeUrl = web == null ? null : web.getUrl();
         boolean onRealPage = resumeUrl != null && resumeUrl.startsWith("http://127.0.0.1:");
         resumeProbes = 0;
-        if (web != null && mask != null && (pageReady || onRealPage || lastFrame != null)) {
-            // 不管有没有抓到上一帧都先盖住：没有帧时显示品牌占位页，
-            // 绝不让用户看到 WebView 的空白底（白屏的真正来源）。
+        resumeFails = 0;
+        // 只要 WebView 还在，就先无条件盖住：以前的写法要求 pageReady/onRealPage/上一帧
+        // 任一成立才盖遮罩，三者同时不成立（渲染进程刚被回收、还没抓到帧）时
+        // 就会直接露出 WebView 的空白底——这就是切后台回来偶发纯白屏的来源。
+        if (web != null) {
             showMask();
             web.invalidate();
             verifyPage();
@@ -289,17 +300,13 @@ public class MainActivity extends Activity {
         if (view == null) return;
         if (!pageReady) {
             // 刚从后台回来、页面还没确认就绪：先给页面一点时间完成恢复，
-            // 连续几次仍不可用就重载，而不是把品牌遮罩一直挂着。
+            // 连续几次仍不可用就升级处理，而不是把品牌遮罩一直挂在空白页上。
             if (resumeProbes < 2) {
                 resumeProbes++;
                 ui.postDelayed(this::verifyPage, 500);
                 return;
             }
-            BootLog.append("run: resume page not ready, reload");
-            showMask();
-            pageReady = false;
-            reloads = 0;
-            loadPage();
+            recoverFromResume("resume page not ready");
             return;
         }
         final long seq = ++maskSeq;
@@ -315,22 +322,71 @@ public class MainActivity extends Activity {
                         scheduleReveal();
                         return;
                     }
-                    BootLog.append("run: resume check failed, reload");
-                    showMask();
-                    pageReady = false;
-                    reloads = 0;
-                    loadPage();
+                    recoverFromResume("resume check failed");
                 }));
-        // 渲染进程没响应时 evaluate 不会回调，超时后直接重载，绝不把遮罩永久卡住
+        // 渲染进程没响应时 evaluate 不会回调，超时后同样升级处理，绝不把遮罩永久卡住
         ui.postDelayed(() -> {
             if (seq != maskSeq || view != web || !healthChecking) return;
             healthChecking = false;
-            BootLog.append("run: resume check timeout, reload");
-            showMask();
-            pageReady = false;
-            reloads = 0;
-            loadPage();
+            recoverFromResume("resume check timeout");
         }, 1600);
+    }
+
+    /**
+     * 回前台恢复失败的分级处理：第一次先重载页面（服务/端口问题居多），
+     * 第二次整块重建 WebView（渲染进程假死/被回收，原地 reload 不会生效）。
+     */
+    private void recoverFromResume(String reason) {
+        showMask();
+        pageReady = false;
+        reloads = 0;
+        resumeFails++;
+        if (resumeFails >= 2) {
+            resumeFails = 0;
+            BootLog.append("run: " + reason + " -> rebuild webview");
+            onRenderGone();
+            return;
+        }
+        BootLog.append("run: " + reason + " -> reload");
+        loadPage();
+    }
+
+    /**
+     * 前台心跳：每 5 秒确认渲染进程还能执行 JS、页面还有内容。
+     * 系统在后台冻结/回收渲染进程时 WebView 不一定会回调 onRenderProcessGone，
+     * 表现就是“切回来一片白”。连续两次无响应就整块重建，不必等用户手动重开。
+     */
+    private void startHeartbeat() {
+        final int round = ++heartbeatSeq;
+        final WebView view = web;
+        if (view == null || !foreground) return;
+        final boolean[] answered = { false };
+        ui.postDelayed(() -> {
+            if (round != heartbeatSeq || view != web || !foreground || isFinishing() || isDestroyed()) return;
+            if (!pageReady) { startHeartbeat(); return; }
+            if (answered[0]) {
+                heartbeatMiss = 0;
+                startHeartbeat();
+                return;
+            }
+            heartbeatMiss++;
+            BootLog.append("run: heartbeat miss " + heartbeatMiss);
+            if (heartbeatMiss >= 2) {
+                heartbeatMiss = 0;
+                showMask();
+                pageReady = false;
+                onRenderGone();
+                return;
+            }
+            startHeartbeat();
+        }, 5000);
+        try {
+            view.evaluateJavascript(
+                    "(function(){try{return String(document.readyState!=='loading'&&!!document.querySelector('main.main-content'))}catch(e){return 'false'}})()",
+                    value -> answered[0] = true);
+        } catch (Throwable error) {
+            BootLog.append("java: heartbeat failed: " + error);
+        }
     }
 
     /** 等 WebView 提交了新画面再揭开；页面还没就绪时保持遮罩，由 onPageChecked 接手。 */
@@ -436,6 +492,9 @@ public class MainActivity extends Activity {
     void onRenderGone() {
         if (isFinishing() || isDestroyed()) return;
         BootLog.append("run: webview render process gone, rebuild");
+        // 取消旧的待唤醒心跳，重建后重新开始
+        heartbeatSeq++;
+        heartbeatMiss = 0;
         pageReady = false;
         ready = false;
         web = null;
@@ -450,6 +509,7 @@ public class MainActivity extends Activity {
         if (foreground) {
             startNodeService();
             probe(0);
+            startHeartbeat();
         } else {
             // 后台被回收渲染进程时，Android 8+ 禁止启动 Service；
             // 先记下来回到前台再拉起，避免 BackgroundServiceStartNotAllowedException。
@@ -498,6 +558,17 @@ public class MainActivity extends Activity {
             requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 1);
         }
         buildUi();
+
+        // 版本变了（刚装了新包）：清一次 WebView 缓存，避免继续显示上一个版本的页面
+        String seenVersion = prefs.getString("pref_version_seen", "");
+        if (!appVersion().equals(seenVersion)) {
+            try {
+                if (web != null) web.clearCache(true);
+                BootLog.append("run: new version " + appVersion() + ", cleared webview cache");
+            } catch (Throwable ignored) {
+            }
+            prefs.edit().putString("pref_version_seen", appVersion()).apply();
+        }
 
         if (fails >= 2) return;
         // 上次没走到“页面就绪”不代表这次一定失败：仍然正常启动，失败时再展示日志。
@@ -776,8 +847,11 @@ public class MainActivity extends Activity {
 
     private void loadPage() {
         if (web == null) return;
-        String query = reloads == 0 ? "" : "?r=" + reloads;
-        web.loadUrl("http://127.0.0.1:" + activePort + "/" + query);
+        // 带上版本号：装了新包后 URL 变化，WebView 不会拿旧 HTML 缓存糊弄人
+        StringBuilder url = new StringBuilder("http://127.0.0.1:").append(activePort)
+                .append("/?v=").append(appVersion());
+        if (reloads > 0) url.append("&r=").append(reloads);
+        web.loadUrl(url.toString());
     }
 
     /** 页面加载完成：确认 main 里确实有内容，白屏就主动重载，而不是停在那里。 */
@@ -808,6 +882,8 @@ public class MainActivity extends Activity {
             blankChecks = 0;
             healthChecking = false;
             rebuilds = 0;
+            resumeFails = 0;
+            heartbeatMiss = 0;
             if (!pageReady) {
                 pageReady = true;
                 resumedOnce = true;
@@ -1088,6 +1164,12 @@ public class MainActivity extends Activity {
         if (web == null) {
             if (fallback != null) fallback.setText("");
             return;
+        }
+        // 重建期间先把品牌占位页挂上（不依赖 WebView 绘制），
+        // 渲染进程还没恢复时也不会露出空白底。
+        if (brandCover != null) {
+            brandCover.setAlpha(1f);
+            brandCover.setVisibility(View.VISIBLE);
         }
         // 启动阶段显示品牌页而不是纯色空白页：任何时候用户看到的都是“未末音乐”
         web.loadDataWithBaseURL("file:///android_asset/backend/",
