@@ -557,10 +557,12 @@ body.theme-sheet-open .site-header{z-index:120}
 
 /* 全站表面统一使用半透明底色、柔和高光与背景模糊，形成轻盈磨砂层次。 */
 body{background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--mint) 46%,transparent),transparent 42%),radial-gradient(ellipse at 94% 26%,color-mix(in srgb,var(--orange) 7%,transparent),transparent 34%),var(--cream)}
-.site-header{background:color-mix(in srgb,var(--cream) 78%,transparent);backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%)}
+/* 顶栏：按主题取用独立的顶栏底色（--topbar），实色遮挡滚动内容 + 主题细线 + 主题投影，
+   与底部播放区同一套“固定遮罩”逻辑，避免与滚动内容融合。 */
+.site-header{position:sticky;top:0;z-index:40;background:var(--topbar);border-bottom:1px solid var(--topbar-line);box-shadow:var(--topbar-shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
 .panel,.collection-card,.artist-card,.keyword-grid a,.search-form,.theme-picker,.player-panel,.queue-panel,.install-card,.theme-sheet-card{background:linear-gradient(145deg,color-mix(in srgb,var(--white) 83%,transparent),color-mix(in srgb,var(--white) 66%,transparent));border-color:color-mix(in srgb,var(--line) 78%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 38px color-mix(in srgb,var(--forest) 8%,transparent);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%)}
 .hero{background:linear-gradient(130deg,color-mix(in srgb,var(--hero) 92%,transparent),color-mix(in srgb,var(--white) 48%,transparent));border:1px solid color-mix(in srgb,var(--line) 55%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 18px 50px color-mix(in srgb,var(--forest) 8%,transparent);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%)}
-[data-theme="dark"] .site-header{background:rgba(15,26,23,.78)}
+[data-theme="dark"] .site-header{background:var(--topbar)}
 [data-theme="dark"] .panel,[data-theme="dark"] .collection-card,[data-theme="dark"] .artist-card,[data-theme="dark"] .keyword-grid a,[data-theme="dark"] .search-form,[data-theme="dark"] .theme-picker,[data-theme="dark"] .player-panel,[data-theme="dark"] .queue-panel,[data-theme="dark"] .install-card,[data-theme="dark"] .theme-sheet-card{background:linear-gradient(145deg,rgba(28,48,41,.83),rgba(18,34,29,.72));border-color:rgba(148,193,171,.18);box-shadow:inset 0 1px 0 rgba(237,255,247,.06),0 16px 40px rgba(0,0,0,.2)}
 [data-theme="dark"] .hero{background:linear-gradient(130deg,rgba(21,48,39,.9),rgba(17,35,29,.72));border-color:rgba(148,193,171,.14)}
 
@@ -683,8 +685,8 @@ body{background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--mint) 4
 .theme-trigger{color:#fff}
 .theme-trigger-mark{color:rgba(255,255,255,.72)}
 .theme-trigger:after{color:rgba(255,255,255,.45)}
-[data-theme="dark"] .site-header{background:#121116}
-[data-theme="glass"] .site-header{background:rgba(28,30,40,.72);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%)}
+[data-theme="dark"] .site-header{background:var(--topbar)}
+[data-theme="glass"] .site-header{background:var(--topbar);backdrop-filter:none;-webkit-backdrop-filter:none}
 /* 分类条 */
 .subnav{
   display:flex;align-items:center;justify-content:center;gap:6px;
@@ -1633,6 +1635,7 @@ body{background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--mint) 4
   --dock-1:#08211d;--dock-2:#124a41;--dock-ink:#eaf6f1;--dock-dim:rgba(234,246,241,.62);
   --dock-accent:#3ddbb2;--dock-line:rgba(255,255,255,.13);--dock-glow:rgba(9,56,47,.32);
   --header:#0f211d;--subnav:#0f574c;
+  --topbar:#ffffff;--topbar-line:#e3efe9;--topbar-shadow:0 8px 24px rgba(16,74,62,.12);
   --header-ink:#fff;--header-dim:rgba(255,255,255,.62);--header-hover:rgba(255,255,255,.1);
   --header-line:rgba(255,255,255,.12);--header-shadow:0 8px 22px rgba(0,0,0,.16);
 }
@@ -1644,6 +1647,7 @@ body{background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--mint) 4
   --dock-1:#1c1013;--dock-2:#3d2028;--dock-ink:#fdeef0;--dock-dim:rgba(253,238,240,.62);
   --dock-accent:#ff98a6;--dock-line:rgba(255,255,255,.13);--dock-glow:rgba(60,20,28,.34);
   --header:#fffdfd;--subnav:#a63c49;
+  --topbar:#ffffff;--topbar-line:#f6e5e8;--topbar-shadow:0 8px 24px rgba(176,64,80,.12);
   --header-ink:#2b1b20;--header-dim:#8a6a71;--header-hover:rgba(207,68,89,.08);
   --header-line:rgba(207,68,89,.12);--header-shadow:0 6px 18px rgba(176,64,80,.1);
 }
@@ -1654,6 +1658,7 @@ body{background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--mint) 4
   --dock-1:#061c31;--dock-2:#0f4266;--dock-ink:#e9f3fc;--dock-dim:rgba(233,243,252,.62);
   --dock-accent:#63c2ff;--dock-line:rgba(255,255,255,.13);--dock-glow:rgba(8,44,76,.32);
   --header:#0b1c2e;--subnav:#14568a;
+  --topbar:#ffffff;--topbar-line:#e2edf7;--topbar-shadow:0 8px 24px rgba(26,86,138,.12);
   --header-ink:#fff;--header-dim:rgba(255,255,255,.62);--header-hover:rgba(255,255,255,.1);
   --header-line:rgba(255,255,255,.12);--header-shadow:0 8px 22px rgba(0,0,0,.16);
 }
@@ -1664,6 +1669,7 @@ body{background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--mint) 4
   --dock-1:#171130;--dock-2:#3d2f63;--dock-ink:#f1ecfb;--dock-dim:rgba(241,236,251,.62);
   --dock-accent:#c3a6ff;--dock-line:rgba(255,255,255,.13);--dock-glow:rgba(36,26,70,.34);
   --header:#17122a;--subnav:#4a3380;
+  --topbar:#ffffff;--topbar-line:#eae3f5;--topbar-shadow:0 8px 24px rgba(92,68,148,.12);
   --header-ink:#fff;--header-dim:rgba(255,255,255,.62);--header-hover:rgba(255,255,255,.1);
   --header-line:rgba(255,255,255,.12);--header-shadow:0 8px 22px rgba(0,0,0,.16);
 }
@@ -1674,6 +1680,7 @@ body{background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--mint) 4
   --dock-1:#2a150c;--dock-2:#5d301a;--dock-ink:#fdf1e6;--dock-dim:rgba(253,241,230,.62);
   --dock-accent:#ffab5e;--dock-line:rgba(255,255,255,.13);--dock-glow:rgba(78,36,12,.34);
   --header:#23140c;--subnav:#8f3f14;
+  --topbar:#fffdf9;--topbar-line:#f3e5d6;--topbar-shadow:0 8px 24px rgba(168,86,32,.12);
   --header-ink:#fff;--header-dim:rgba(255,255,255,.62);--header-hover:rgba(255,255,255,.1);
   --header-line:rgba(255,255,255,.12);--header-shadow:0 8px 22px rgba(0,0,0,.16);
 }
@@ -1684,6 +1691,7 @@ body{background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--mint) 4
   --dock-1:#2c1220;--dock-2:#5c2639;--dock-ink:#fdeef4;--dock-dim:rgba(253,238,244,.62);
   --dock-accent:#ff9bc1;--dock-line:rgba(255,255,255,.13);--dock-glow:rgba(78,20,44,.32);
   --header:#24101a;--subnav:#8f3052;
+  --topbar:#fffdfe;--topbar-line:#f7e5ec;--topbar-shadow:0 8px 24px rgba(176,62,104,.12);
   --header-ink:#fff;--header-dim:rgba(255,255,255,.62);--header-hover:rgba(255,255,255,.1);
   --header-line:rgba(255,255,255,.12);--header-shadow:0 8px 22px rgba(0,0,0,.16);
 }
@@ -1694,6 +1702,7 @@ body{background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--mint) 4
   --dock-1:#070d0b;--dock-2:#10231d;--dock-ink:#e8f4ef;--dock-dim:rgba(232,244,239,.6);
   --dock-accent:#4bd1b9;--dock-line:rgba(255,255,255,.12);--dock-glow:rgba(0,0,0,.55);
   --header:#0a1411;--subnav:#10251f;
+  --topbar:#0c1613;--topbar-line:rgba(255,255,255,.10);--topbar-shadow:0 8px 24px rgba(0,0,0,.45);
   --header-ink:#eaf6f1;--header-dim:rgba(234,246,241,.6);--header-hover:rgba(255,255,255,.07);
   --header-line:rgba(255,255,255,.08);--header-shadow:0 8px 22px rgba(0,0,0,.45);
 }
@@ -1704,6 +1713,7 @@ body{background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--mint) 4
   --dock-1:#0a2622;--dock-2:#15433c;--dock-ink:#eaf7f2;--dock-dim:rgba(234,247,242,.62);
   --dock-accent:#57e0bd;--dock-line:rgba(255,255,255,.14);--dock-glow:rgba(8,48,40,.3);
   --header:#fafbfa;--subnav:rgba(255,255,255,.34);
+  --topbar:#fbfcfb;--topbar-line:rgba(20,60,50,.10);--topbar-shadow:0 8px 24px rgba(20,60,50,.10);
   --header-ink:#12332c;--header-dim:rgba(18,51,44,.6);--header-hover:rgba(16,100,79,.07);
   --header-line:rgba(20,60,50,.08);--header-shadow:0 8px 22px rgba(20,60,50,.06);
 }
@@ -2696,9 +2706,9 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
      模糊单独放一层透明伪元素，避免“背景 + backdrop-filter 同时存在”被吃掉。 */
   html.is-app .site-header{
     position:sticky!important;top:0!important;z-index:40!important;
-    background:#ffffff!important;
-    border-bottom:1px solid rgba(20,60,50,.1)!important;
-    box-shadow:0 8px 24px rgba(20,60,50,.12)!important;
+    background:var(--topbar)!important;
+    border-bottom:1px solid var(--topbar-line)!important;
+    box-shadow:var(--topbar-shadow)!important;
     backdrop-filter:none!important;
     -webkit-backdrop-filter:none!important;
     isolation:isolate;
@@ -2751,7 +2761,7 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
     backdrop-filter:blur(30px) saturate(170%)!important;
     -webkit-backdrop-filter:blur(30px) saturate(170%)!important;
   }
-  [data-theme="dark"].is-app .site-header{background:#151f1c!important;border-bottom-color:rgba(255,255,255,.12)!important;box-shadow:0 8px 24px rgba(0,0,0,.36)!important}
+  [data-theme="dark"].is-app .site-header{background:var(--topbar)!important;border-bottom-color:var(--topbar-line)!important;box-shadow:var(--topbar-shadow)!important}
   [data-theme="dark"].is-app .mobile-menu,
   [data-theme="dark"].is-app .header-actions .update-button,
   [data-theme="dark"].is-app .header-actions .theme-trigger{background:#3a4842!important;border-color:rgba(255,255,255,.26)!important;color:#fff!important}
@@ -2759,7 +2769,7 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
   [data-theme="dark"].is-app .header-actions .theme-trigger .icon{color:#fff!important}
   [data-theme="dark"].is-app .mini-player,
   [data-theme="dark"].is-app .mobile-tabbar{background:rgba(21,34,29,.86)!important;border-top-color:rgba(255,255,255,.1)!important}
-  [data-theme="glass"].is-app .site-header{background:#ffffff!important}
+  [data-theme="glass"].is-app .site-header{background:var(--topbar)!important}
   [data-theme="glass"].is-app .mini-player,
   [data-theme="glass"].is-app .mobile-tabbar{background:rgba(255,255,255,.82)!important}
   /* 不支持背景模糊的老 WebView：底部播放条与标签栏退回接近实色 */
@@ -2800,7 +2810,7 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
    底色直接写在顶栏元素上；模糊放在一层透明的 :after 上，
    这样安卓 WebView 不会再把整块底色合成丢。 */
 @media(max-width:680px){
-  body .site-header{background:#ffffff!important}
+  body .site-header{background:var(--topbar)!important;border-bottom:1px solid var(--topbar-line)!important;box-shadow:var(--topbar-shadow)!important}
   body .site-header:before{content:none!important;display:none!important}
   body .site-header:after{
     content:'';position:absolute;left:0;right:0;top:0;bottom:0;z-index:0;pointer-events:none;
@@ -2808,6 +2818,14 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
     backdrop-filter:blur(26px) saturate(170%);
   }
   body .site-header .nav-shell{position:relative;z-index:1}
-  [data-theme="dark"] body .site-header{background:#151f1c!important}
-  [data-theme="glass"] body .site-header{background:#ffffff!important}
+  [data-theme="dark"] body .site-header{background:var(--topbar)!important}
+  [data-theme="glass"] body .site-header{background:var(--topbar)!important}
+  /* 浅色顶栏上的文字与图标统一用主题深色，避免白字压白底看不清 */
+  body .site-header .brand,
+  body .site-header .brand strong,
+  body .site-header .brand small,
+  body .site-header .mobile-menu,
+  body .site-header .header-actions .icon,
+  body .site-header .header-actions .update-button,
+  body .site-header .header-actions .theme-trigger{color:var(--ink)!important}
 }
