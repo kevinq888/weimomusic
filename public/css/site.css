@@ -1,6 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap');
+/* 字体改为系统字体优先：不再 @import 外链 Google Fonts。
+   安卓 WebView 里这次跨域请求既阻塞首屏，国内网络还经常超时，是页面发白的常见诱因。 */
 :root{--ink:#203431;--muted:#72817b;--forest:#173c36;--mint:#e1eee3;--cream:#f7f5f0;--line:#e6e9e4;--orange:#fa8957;--white:#fff;--shadow:0 12px 36px rgba(27,58,49,.055)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--cream);color:var(--ink);font-family:'DM Sans','Noto Sans SC',system-ui,sans-serif;font-size:15px;line-height:1.55}button,input{font:inherit}a{color:inherit;text-decoration:none}a:hover{text-decoration:none}button{cursor:pointer}.icon{width:20px;height:20px;flex:none}.shell{max-width:1160px;margin:0 auto;padding:0 24px}.sr-only{position:absolute;width:1px;height:1px;clip:rect(0,0,0,0);overflow:hidden;white-space:nowrap}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--cream);color:var(--ink);font-family:'DM Sans','PingFang SC','HarmonyOS Sans SC','Noto Sans CJK SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif;font-size:15px;line-height:1.55}button,input{font:inherit}a{color:inherit;text-decoration:none}a:hover{text-decoration:none}button{cursor:pointer}.icon{width:20px;height:20px;flex:none}.shell{max-width:1160px;margin:0 auto;padding:0 24px}.sr-only{position:absolute;width:1px;height:1px;clip:rect(0,0,0,0);overflow:hidden;white-space:nowrap}
 .site-header{height:82px;background:rgba(247,245,240,.95);border-bottom:1px solid rgba(32,52,49,.07);position:relative;z-index:4}.nav-shell{height:100%;display:flex;align-items:center;justify-content:space-between;gap:32px}.brand{display:flex;align-items:center;gap:11px;flex:none}.brand img{box-shadow:0 7px 16px rgba(204,34,54,.18);border-radius:13px}.brand span{display:flex;flex-direction:column;line-height:1.1}.brand strong{font-weight:800;font-size:20px;letter-spacing:.05em}.brand small{font-weight:700;color:#a2aaa4;font-size:10px;letter-spacing:.13em;margin-top:6px}.main-nav{display:flex;align-items:center;gap:8px;overflow-x:auto;white-space:nowrap}.main-nav a{font-weight:600;color:#6c7973;font-size:13px;padding:10px 14px;border-radius:999px;transition:.2s}.main-nav a:hover,.main-nav a.active{color:var(--forest);background:#e8eee7}.main-content{padding-top:32px;padding-bottom:74px;min-height:calc(100vh - 240px)}
 .hero{min-height:410px;background:#e8efe7;border-radius:28px;overflow:hidden;display:grid;grid-template-columns:1.17fr .83fr;position:relative}.hero:before{content:'';position:absolute;width:480px;height:480px;border:1px solid rgba(23,60,54,.08);border-radius:50%;right:-80px;top:-190px}.hero-copy{position:relative;z-index:2;padding:52px 0 42px 60px}.hero-kicker,.eyebrow{font-weight:800;font-size:11px;letter-spacing:.2em;color:#c06a47}.hero-kicker span{color:#e9996d;padding-left:8px}.hero h1{font-size:clamp(36px,4.2vw,56px);letter-spacing:-.06em;line-height:1.26;margin:19px 0 16px;font-weight:800}.hero h1 em{font-style:normal;color:#ec8057}.hero p{color:#70817a;margin:0 0 26px}.search-form{max-width:585px;min-height:60px;background:var(--white);border-radius:14px;box-shadow:0 12px 35px rgba(36,62,49,.09);display:flex;align-items:center;gap:12px;padding:7px 7px 7px 19px}.search-form>.icon{color:#98aaa0}.search-form input{border:0;outline:none;min-width:0;flex:1;color:var(--ink);background:transparent;font-size:14px}.search-form input::placeholder{color:#a2ada7}.search-form button,.primary-action{background:var(--forest);border:0;color:#fff;border-radius:10px;font-weight:700;padding:12px 17px;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}.search-form button:hover,.primary-action:hover{background:#28594f}.search-form button .icon{width:15px;height:15px}.hero-notes{display:flex;gap:23px;flex-wrap:wrap;color:#779087;font-size:12px;font-weight:600;margin-top:21px}.hero-notes span{display:flex;align-items:center;gap:6px}.hero-notes .icon{width:15px;height:15px}.hero-graphic{position:relative;display:flex;align-items:center;justify-content:center}.disc{position:relative;width:min(340px,84%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 22%,rgba(255,255,255,.26),rgba(255,255,255,0) 40%),repeating-radial-gradient(circle at center,rgba(255,255,255,.05) 0 1px,transparent 1px 5px),conic-gradient(from 215deg,#0c2a25,#1e4d43 22%,#123832 44%,#2c6255 58%,#0f302b 78%,#0c2a25);box-shadow:0 30px 56px rgba(12,42,35,.32),inset 0 0 0 1px rgba(255,255,255,.16);display:grid;place-items:center;transform:rotate(-12deg)}.disc:before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse at 30% 16%,rgba(255,255,255,.34) 0,transparent 38%);mix-blend-mode:screen;pointer-events:none}.disc:after{content:'';position:absolute;inset:5%;border-radius:50%;background:conic-gradient(from 140deg,transparent 0 48%,rgba(255,255,255,.18) 60%,transparent 74%);pointer-events:none}.disc-inner{position:relative;width:64%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 24%,#fffdf7,#f7ecd8 52%,#e9d9bf);display:grid;place-items:center;border:6px solid #fffaf0;box-shadow:0 8px 20px rgba(10,40,33,.3),inset 0 0 0 1px rgba(23,60,54,.08)}.disc-inner img{width:100%;height:100%;object-fit:cover;border-radius:50%;box-shadow:0 3px 8px rgba(20,60,50,.16)}.float-note{position:absolute;color:#dc805f;font-size:55px;font-weight:800}.note-one{top:62px;right:17%}.note-two{bottom:62px;left:3%;font-size:38px}.graphic-caption{position:absolute;bottom:23px;right:27px;font-size:11px;letter-spacing:.15em;color:#7e968c;font-weight:800}
 .home-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}.panel{background:var(--white);border:1px solid #edf0eb;border-radius:22px;box-shadow:var(--shadow);padding:27px 30px}.panel-heading{display:flex;align-items:center;gap:12px;margin-bottom:20px}.heading-icon{width:41px;height:41px;background:#fcece1;color:#e6865b;border-radius:12px;display:grid;place-items:center}.heading-icon .icon{width:21px;height:21px}.panel-heading h2{font-size:20px;letter-spacing:-.035em;margin:0;font-weight:800}.panel-heading .eyebrow{font-size:9px;color:#a4b0a8}.more-link{margin-left:auto;color:#72847a;font-weight:700;font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:2px}.more-link:hover{color:#e48358}.more-link .icon{width:15px;height:15px}.mood-tags{display:flex;flex-wrap:wrap;gap:9px}.mood-tag{background:#f5f6f2;border:1px solid #edf0ea;border-radius:9px;padding:7px 11px;color:#526a60;font-size:12px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mood-tag:hover{background:#e4f1e7;color:var(--forest)}.song-list{display:flex;flex-direction:column}.song-row{display:flex;align-items:center;min-height:58px;gap:15px;border-bottom:1px solid #eff1ed}.song-row:last-child{border-bottom:0}.song-rank{width:29px;color:#a9b6ae;font-weight:800;font-size:12px;flex:none}.song-rank.top-rank{color:#ed9968}.song-main{min-width:0;flex:1;display:flex;flex-direction:column}.song-link{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.song-link:hover{color:#ea8156}.song-main small{font-size:11px;color:#a1ada5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.song-date{color:#a2afa6;font-size:11px;white-space:nowrap}.play-button{border:0;background:#f1f5ef;border-radius:50%;height:30px;width:30px;display:grid;place-items:center;color:#507968;flex:none}.play-button:hover{background:var(--forest);color:white}.play-button .icon{width:14px;height:14px;fill:currentColor;stroke:none;margin-left:2px}
@@ -2840,4 +2841,115 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
   body .site-header .header-actions .icon,
   body .site-header .header-actions .update-button,
   body .site-header .header-actions .theme-trigger{color:var(--ink)!important}
+}
+
+/* ============================================================
+   v1.2.59 手机端性能 / 手感 / UI 现代化专项
+   1) 去掉固定栏与卡片的实时背景模糊：安卓 WebView 最大的一笔合成开销
+   2) 按压只动 transform / opacity，并补足 44px 触控热区
+   3) 统一圆角、细线、阴影与底部标签栏指示，界面更接近现代音乐 App
+   4) 长列表延迟渲染（content-visibility），减少首屏布局与重绘
+   ============================================================ */
+:root{
+  --radius-card:20px;
+  --radius-tile:16px;
+  --radius-btn:12px;
+  --radius-pill:999px;
+  --ease-press:cubic-bezier(.22,1,.36,1);
+}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+/* 键盘用户保留焦点环，触屏点按不再出现浏览器默认高亮 */
+:focus-visible{outline:2px solid color-mix(in srgb,var(--forest) 70%,transparent);outline-offset:2px}
+button,a,.song-row,.song-card,.personal-song{-webkit-tap-highlight-color:transparent}
+
+/* 统一按压手感：小按钮缩放到 .9，大卡片只缩到 .985，全部走 GPU 合成 */
+@media(hover:none){
+  .mini-play,.mini-skip,.mini-queue,.mini-mode,.np-icon,.icon-button,.play-button,.song-action,
+  .update-button,.install-button,.desktop-download-button,.theme-trigger,.mobile-menu,
+  .queue-pill,.queue-tab,.update-toast-close,.install-close{
+    transition:transform .12s var(--ease-press),opacity .12s var(--ease-press),background-color .18s ease,color .18s ease;
+  }
+  .mini-play:active,.mini-skip:active,.mini-queue:active,.mini-mode:active,
+  .np-icon:active,.icon-button:active,.play-button:active,.song-action:active,
+  .update-button:active,.install-button:active,.desktop-download-button:active,
+  .theme-trigger:active,.mobile-menu:active,.queue-pill:active,.queue-tab:active,
+  .update-toast-close:active,.install-close:active{transform:scale(.9);opacity:.86}
+  /* 整条播放条不跟手指缩放，避免误触时整条抖动 */
+  .mini-player:active{transform:none}
+}
+
+@media(max-width:680px){
+  /* ---------- 1. 去掉实时模糊 ---------- */
+  /* 顶栏底色本来就是不透明的 --topbar，这层模糊纯属浪费 GPU */
+  body .site-header:after{display:none!important}
+  /* 常驻底栏改成 98% 实色，视觉几乎不变，滚动时不再逐帧模糊采样 */
+  .mini-player,.mobile-tabbar,
+  html.is-app .mini-player,html.is-app .mobile-tabbar{
+    background:color-mix(in srgb,var(--white) 98%,transparent)!important;
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+    border-top:1px solid rgba(20,40,35,.08)!important;
+  }
+  [data-theme="dark"] .mini-player,[data-theme="dark"] .mobile-tabbar,
+  [data-theme="dark"].is-app .mini-player,[data-theme="dark"].is-app .mobile-tabbar{
+    background:#111e1a!important;border-top-color:rgba(255,255,255,.08)!important;
+  }
+  [data-theme="glass"] .mini-player,[data-theme="glass"] .mobile-tabbar,
+  [data-theme="glass"].is-app .mini-player,[data-theme="glass"].is-app .mobile-tabbar{
+    background:rgba(255,255,255,.95)!important;border-top-color:rgba(255,255,255,.8)!important;
+  }
+  /* 卡片、弹层、遮罩：移动端不再实时模糊 */
+  .panel,.collection-card,.artist-card,.keyword-grid a,.search-form,.hero,.theme-picker,
+  .player-panel,.queue-panel,.install-card,.theme-sheet-card,.update-toast,
+  .route-loading,.vinyl-toggle,.queue-backdrop,.install-backdrop,.theme-sheet-backdrop{
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+  /* 但全屏播放页的 panel 必须保持透明，不能强制白底 */
+  .panel,.collection-card,.artist-card,.keyword-grid a,.search-form,
+  .queue-panel,.install-card,.theme-sheet-card{background:var(--white)!important}
+  .route-loading{background:var(--cream)!important}
+
+  /* 全屏播放页背景：模糊半径减半 + 独立合成层，换歌与滚动更省电 */
+  .np-bg{contain:paint}
+  .np-bg span{filter:blur(30px) saturate(1.45) brightness(.62);transform:scale(1.08)}
+
+  /* ---------- 2. 触控热区 ---------- */
+  .song-action,.play-button{position:relative}
+  .song-action:after,.play-button:after{content:"";position:absolute;inset:-8px -2px;border-radius:50%}
+  .mobile-tabbar a{min-height:44px}
+
+  /* ---------- 3. UI 现代化 ---------- */
+  /* 底部标签栏：顶部一条细指示条，取代单靠字重区分 */
+  .mobile-tabbar a{position:relative;transition:color .18s ease}
+  .mobile-tabbar a.active:before{
+    content:"";position:absolute;top:4px;width:16px;height:3px;border-radius:2px;
+    background:var(--forest);opacity:.92;
+  }
+  /* 迷你播放条：封面已按 App 设计隐藏，这里只统一控件间距 */
+  /* 卡片统一圆角与更轻的投影，细线改为主题色低透明度 */
+  .panel{border-radius:var(--radius-card);
+    box-shadow:0 10px 28px color-mix(in srgb,var(--forest) 7%,transparent)}
+  .song-row{min-height:60px}
+  .collection-card,.artist-card,.keyword-grid a{border-radius:var(--radius-tile)}
+  .play-button{width:32px;height:32px}
+  .search-form{border-radius:var(--radius-tile)}
+  /* 播放清单、歌词、皮肤面板：原生惯性滚动，隐藏滚动条 */
+  .queue-items,.theme-sheet-card,.np-lyrics-track{
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  }
+  .queue-items::-webkit-scrollbar,.theme-sheet-card::-webkit-scrollbar,
+  .np-lyrics-track::-webkit-scrollbar{width:0;height:0}
+
+  /* ---------- 4. 长列表延迟渲染 ---------- */
+  .main-content>.panel,.home-grid>.panel,.song-card,.pick-row,.chart-card{
+    content-visibility:auto;contain-intrinsic-size:auto 320px;
+  }
+  .queue-items .personal-song{content-visibility:auto;contain-intrinsic-size:auto 48px}
+}
+
+/* 减少动态偏好：停掉入场与悬浮动画，保留功能 */
+@media(prefers-reduced-motion:reduce){
+  .mini-player,.player-host.is-expanded .player-panel,.main-content.page-enter,
+  .np-bg span,.vinyl-eq i,.np-halo{animation:none!important}
+  .mini-player,.player-panel,.queue-panel,.np-bg span{transition:none!important}
 }

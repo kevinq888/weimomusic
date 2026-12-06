@@ -1722,7 +1722,7 @@
   window.addEventListener('popstate', () => navigate(location.href, { pop: true }));
   window.addEventListener('pagehide', persistPlayback);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistPlayback(); });
-  document.addEventListener('scroll', event => { if (event.target.classList?.contains('main-nav')) updateNavScrollHint(); }, true);
+  document.addEventListener('scroll', event => { if (event.target.classList?.contains('main-nav')) updateNavScrollHint(); }, { capture: true, passive: true });
   window.addEventListener('resize', updateNavScrollHint);
   window.addEventListener('storage', event => {
     if (event.key === KEY) { readSaved(); renderCollections(); }
