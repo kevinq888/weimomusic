@@ -15,11 +15,11 @@
 
 | 系统 | 下载 |
 | --- | --- |
-| Android（arm64-v8a） | [weimomusic-1.2.56-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.56/weimomusic-1.2.56-android-arm64-v8a.apk) |
-| iPhone / iPad（PWA） | [weimomusic-1.2.56-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.56/weimomusic-1.2.56-iphone.zip) |
-| macOS（Apple 芯片） | [weimomusic-1.2.56-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.56/weimomusic-1.2.56-mac-arm64.dmg) |
-| macOS（Intel） | [weimomusic-1.2.56-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.56/weimomusic-1.2.56-mac-x64.dmg) |
-| Windows（64 位） | [weimomusic-1.2.56-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.56/weimomusic-1.2.56-windows-x64.exe) |
+| Android（arm64-v8a） | [weimomusic-1.2.58-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.58/weimomusic-1.2.58-android-arm64-v8a.apk) |
+| iPhone / iPad（PWA） | [weimomusic-1.2.58-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.58/weimomusic-1.2.58-iphone.zip) |
+| macOS（Apple 芯片） | [weimomusic-1.2.58-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.58/weimomusic-1.2.58-mac-arm64.dmg) |
+| macOS（Intel） | [weimomusic-1.2.58-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.58/weimomusic-1.2.58-mac-x64.dmg) |
+| Windows（64 位） | [weimomusic-1.2.58-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.58/weimomusic-1.2.58-windows-x64.exe) |
 
 ## 本地运行
 
