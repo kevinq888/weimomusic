@@ -559,7 +559,7 @@ body.theme-sheet-open .site-header{z-index:120}
 body{background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--mint) 46%,transparent),transparent 42%),radial-gradient(ellipse at 94% 26%,color-mix(in srgb,var(--orange) 7%,transparent),transparent 34%),var(--cream)}
 /* 顶栏：按主题取用独立的顶栏底色（--topbar），实色遮挡滚动内容 + 主题细线 + 主题投影，
    与底部播放区同一套“固定遮罩”逻辑，避免与滚动内容融合。 */
-.site-header{position:sticky;top:0;z-index:40;background:var(--topbar);border-bottom:1px solid var(--topbar-line);box-shadow:var(--topbar-shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
+.site-header{position:sticky;top:0;z-index:40;background:var(--topbar);border-bottom:1px solid var(--topbar-line);box-shadow:var(--topbar-shadow),0 10px 26px rgba(10,40,32,.10);backdrop-filter:none;-webkit-backdrop-filter:none}
 .panel,.collection-card,.artist-card,.keyword-grid a,.search-form,.theme-picker,.player-panel,.queue-panel,.install-card,.theme-sheet-card{background:linear-gradient(145deg,color-mix(in srgb,var(--white) 83%,transparent),color-mix(in srgb,var(--white) 66%,transparent));border-color:color-mix(in srgb,var(--line) 78%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 38px color-mix(in srgb,var(--forest) 8%,transparent);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%)}
 .hero{background:linear-gradient(130deg,color-mix(in srgb,var(--hero) 92%,transparent),color-mix(in srgb,var(--white) 48%,transparent));border:1px solid color-mix(in srgb,var(--line) 55%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 18px 50px color-mix(in srgb,var(--forest) 8%,transparent);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%)}
 [data-theme="dark"] .site-header{background:var(--topbar)}
@@ -2067,6 +2067,18 @@ html:not([data-theme="glass"]) body::before{
 /* ===== 1.2.13：迷你播放器、全屏播放页收边、清单简化、交互手感 ===== */
 button,a,.song-row,.song-card,.personal-song{-webkit-tap-highlight-color:transparent}
 body{-webkit-tap-highlight-color:transparent;text-rendering:optimizeLegibility}
+
+/* 触控反馈：只动 transform/opacity（GPU 合成，安卓 WebView 不重排），点按即时缩放，
+   并去掉 300ms 点击延迟，按钮手感更跟手。 */
+button,a,.song-card,.play-button,.tab-item,.header-actions button,.mini-player,.primary-action{touch-action:manipulation}
+@media(hover:none){
+  button,a,.song-card,.play-button,.tab-item,.header-actions button,.primary-action{
+    transition:transform .13s cubic-bezier(.2,.8,.2,1),color .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
+  }
+  button:active,a:active,.play-button:active,.tab-item:active,.header-actions button:active,.primary-action:active{transform:scale(.96)}
+  .song-card:active,.entry:active,.collection-card:active,.artist-card:active{transform:scale(.985)}
+  .mini-player:active{transform:scale(.995)}
+}
 .main-content.page-enter{animation:page-enter .22s var(--ease) both}
 @keyframes page-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.main-content.page-enter{animation:none}}
@@ -2708,7 +2720,7 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
     position:sticky!important;top:0!important;z-index:40!important;
     background:var(--topbar)!important;
     border-bottom:1px solid var(--topbar-line)!important;
-    box-shadow:var(--topbar-shadow)!important;
+    box-shadow:var(--topbar-shadow),0 10px 26px rgba(10,40,32,.10)!important;
     backdrop-filter:none!important;
     -webkit-backdrop-filter:none!important;
     isolation:isolate;
@@ -2810,7 +2822,7 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
    底色直接写在顶栏元素上；模糊放在一层透明的 :after 上，
    这样安卓 WebView 不会再把整块底色合成丢。 */
 @media(max-width:680px){
-  body .site-header{background:var(--topbar)!important;border-bottom:1px solid var(--topbar-line)!important;box-shadow:var(--topbar-shadow)!important}
+  body .site-header{background:var(--topbar)!important;border-bottom:1px solid var(--topbar-line)!important;box-shadow:var(--topbar-shadow),0 10px 26px rgba(10,40,32,.10)!important}
   body .site-header:before{content:none!important;display:none!important}
   body .site-header:after{
     content:'';position:absolute;left:0;right:0;top:0;bottom:0;z-index:0;pointer-events:none;

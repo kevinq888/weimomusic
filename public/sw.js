@@ -1,13 +1,15 @@
 // 未末音乐 Service Worker：静态资源缓存优先，页面网络优先；音频 Cache API 缓存（一周过期），
 // 第二次播放直接读本地缓存，不再发起网络请求。
-const CACHE = 'weimomusic.v128';
+const CACHE = 'weimomusic.v129';
+// 音频缓存单独一份，且不随版本更新删除：升级 App 不会丢掉已经缓存的歌曲
+const AUDIO_CACHE = 'weimomusic.audio.v1';
 const ASSETS = [
   '/',
-  '/projects/source_code/css/site.css?v=20261204-ux44',
-  '/projects/source_code/js/app.js?v=20261204-ux44',
-  '/projects/source_code/js/app-update.js?v=20261204-ux44',
-  '/projects/source_code/js/desktop-download.js?v=20261204-ux44',
-  '/projects/source_code/js/desktop-update.js?v=20261204-ux44',
+  '/projects/source_code/css/site.css?v=20261206-ux45',
+  '/projects/source_code/js/app.js?v=20261206-ux45',
+  '/projects/source_code/js/app-update.js?v=20261206-ux45',
+  '/projects/source_code/js/desktop-download.js?v=20261206-ux45',
+  '/projects/source_code/js/desktop-update.js?v=20261206-ux45',
   '/projects/source_code/picture/logo.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -23,7 +25,10 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
+      // 只清理旧版本的静态资源缓存；音频缓存（AUDIO_CACHE）跨版本保留
+      .then(keys => Promise.all(keys
+        .filter(key => key !== CACHE && key !== AUDIO_CACHE && !key.startsWith('weimomusic.audio.'))
+        .map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -59,8 +64,20 @@ self.addEventListener('fetch', event => {
 // ---------- 音频缓存 ----------
 
 async function handleAudio(request) {
-  const cache = await caches.open(CACHE);
+  const cache = await caches.open(AUDIO_CACHE);
   const hit = await cache.match(request.url);
+  // 兼容旧版本：早期音频存在静态缓存里，命中就搬到独立音频缓存，避免升级后重复下载
+  if (!hit) {
+    for (const key of await caches.keys()) {
+      if (key === AUDIO_CACHE || key === CACHE) continue;
+      const legacyCache = await caches.open(key);
+      const legacy = await legacyCache.match(request.url);
+      if (legacy) {
+        try { await cache.put(request.url, legacy.clone()); } catch {}
+        return serveAudioBody(request, legacy);
+      }
+    }
+  }
   if (hit) {
     const cachedAt = Number(hit.headers.get('x-cached-at') || 0);
     if (Date.now() - cachedAt < AUDIO_TTL_MS) return serveAudioBody(request, hit);

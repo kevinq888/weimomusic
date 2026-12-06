@@ -559,16 +559,9 @@ public class MainActivity extends Activity {
         }
         buildUi();
 
-        // 版本变了（刚装了新包）：清一次 WebView 缓存，避免继续显示上一个版本的页面
-        String seenVersion = prefs.getString("pref_version_seen", "");
-        if (!appVersion().equals(seenVersion)) {
-            try {
-                if (web != null) web.clearCache(true);
-                BootLog.append("run: new version " + appVersion() + ", cleared webview cache");
-            } catch (Throwable ignored) {
-            }
-            prefs.edit().putString("pref_version_seen", appVersion()).apply();
-        }
+        // 注意：升级版本时不要清 WebView 缓存，否则会把已缓存的歌曲一起清空。
+        // 保证加载新页面的手段是 loadPage() 里带 ?v=版本号，URL 变了自然不会命中旧 HTML。
+        prefs.edit().putString("pref_version_seen", appVersion()).apply();
 
         if (fails >= 2) return;
         // 上次没走到“页面就绪”不代表这次一定失败：仍然正常启动，失败时再展示日志。
