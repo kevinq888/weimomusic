@@ -6,22 +6,23 @@
 
 桌面版提供 Windows 和 macOS 安装包。下载后按系统提示完成安装；桌面版支持系统托盘和黑胶悬浮球。手机和平板请直接访问[在线版](https://weimomusic.onrender.com/)，或按下方说明添加到主屏幕。
 
-### v1.2.59（当前版本）
+### v1.2.61（当前版本）
 
-- 手机端性能专项：移除顶栏、底部播放条、标签栏与卡片的实时背景模糊（安卓 WebView 最大合成开销），滚动更稳、掉帧更少。
-- 长列表延迟渲染（`content-visibility`）：首屏只绘制可视区域，歌单与播放清单滚动更轻。
-- 交互手感：小按钮统一 0.9 缩放按压反馈，播放条不再整条抖动；补足 44px 触控热区。
-- UI 现代化：底部标签栏加主题色指示条，卡片圆角/阴影统一，播放清单改为原生惯性滚动。
-- 字体改为系统字体优先，去掉阻塞首屏的 Google Fonts 外链，弱网与国内网络首屏更快、更不容易白屏。
-- 音频缓存独立存储继续生效，升级不会丢已缓存歌曲；切后台回前台白屏自愈保留。
+- 手机 App 顶栏精简：移除左侧菜单/Logo 与右侧更新/主题按钮，只保留中间的滚动歌词；主题切换和检查更新统一收进「我的 → 设置与更新」。
+- 「我的」新增设置卡片：主题皮肤、当前版本、检查更新，整行均可点，触控热区 ≥ 58px。
+- 桌面播放条长标题修复：歌手与歌名各自固定槽位，超长时在槽内缓慢来回滚动，不再挤占中间歌词和右侧控件。
+- 白屏从架构层修复：揭开遮罩前必须拿到 WebView 的“视觉提交”回执，不再只凭 DOM 判断页面正常。
+- 新增像素级白屏检测：回前台/冷启动揭开后直接采样屏幕像素，整屏颜色几乎一致（纯白/纯色）会自动重新盖上并强制重绘，两次仍空白则重建 WebView。
+- 回前台恢复不再直接刷新页面：先探测/拉起本地 Node 服务，确认端口可用后再加载，避免跳到 Chromium 的白色错误页；App 内也取消了页面自身的整页 reload，避免打断播放。
+- 锁屏/切后台回来会显式唤醒 WebView、恢复定时器并强制重新合成一帧，修复“页面活着但屏幕是白的”。
 
 | 系统 | 下载 |
 | --- | --- |
-| Android（arm64-v8a） | [weimomusic-1.2.59-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.59/weimomusic-1.2.59-android-arm64-v8a.apk) |
-| iPhone / iPad（PWA） | [weimomusic-1.2.59-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.59/weimomusic-1.2.59-iphone.zip) |
-| macOS（Apple 芯片） | [weimomusic-1.2.59-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.59/weimomusic-1.2.59-mac-arm64.dmg) |
-| macOS（Intel） | [weimomusic-1.2.59-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.59/weimomusic-1.2.59-mac-x64.dmg) |
-| Windows（64 位） | [weimomusic-1.2.59-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.59/weimomusic-1.2.59-windows-x64.exe) |
+| Android（arm64-v8a） | [weimomusic-1.2.61-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.61/weimomusic-1.2.61-android-arm64-v8a.apk) |
+| iPhone / iPad（PWA） | [weimomusic-1.2.61-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.61/weimomusic-1.2.61-iphone.zip) |
+| macOS（Apple 芯片） | [weimomusic-1.2.61-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.61/weimomusic-1.2.61-mac-arm64.dmg) |
+| macOS（Intel） | [weimomusic-1.2.61-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.61/weimomusic-1.2.61-mac-x64.dmg) |
+| Windows（64 位） | [weimomusic-1.2.61-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.61/weimomusic-1.2.61-windows-x64.exe) |
 
 ## 本地运行
 

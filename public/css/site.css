@@ -2774,7 +2774,7 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
     backdrop-filter:blur(30px) saturate(170%)!important;
     -webkit-backdrop-filter:blur(30px) saturate(170%)!important;
   }
-  [data-theme="dark"].is-app .site-header{background:var(--topbar)!important;border-bottom-color:var(--topbar-line)!important;box-shadow:var(--topbar-shadow)!important}
+  [data-theme="dark"].is-app .site-header{background:color-mix(in srgb,var(--topbar) 60%,transparent)!important;border-bottom-color:var(--topbar-line)!important;box-shadow:var(--topbar-shadow)!important}
   [data-theme="dark"].is-app .mobile-menu,
   [data-theme="dark"].is-app .header-actions .update-button,
   [data-theme="dark"].is-app .header-actions .theme-trigger{background:#3a4842!important;border-color:rgba(255,255,255,.26)!important;color:#fff!important}
@@ -2782,7 +2782,7 @@ body.player-open .player-host.is-expanded .player-panel-head #player-favorite.se
   [data-theme="dark"].is-app .header-actions .theme-trigger .icon{color:#fff!important}
   [data-theme="dark"].is-app .mini-player,
   [data-theme="dark"].is-app .mobile-tabbar{background:rgba(21,34,29,.86)!important;border-top-color:rgba(255,255,255,.1)!important}
-  [data-theme="glass"].is-app .site-header{background:var(--topbar)!important}
+  [data-theme="glass"].is-app .site-header{background:color-mix(in srgb,var(--topbar) 60%,transparent)!important}
   [data-theme="glass"].is-app .mini-player,
   [data-theme="glass"].is-app .mobile-tabbar{background:rgba(255,255,255,.82)!important}
   /* 不支持背景模糊的老 WebView：底部播放条与标签栏退回接近实色 */
@@ -2880,9 +2880,28 @@ button,a,.song-row,.song-card,.personal-song{-webkit-tap-highlight-color:transpa
 }
 
 @media(max-width:680px){
-  /* ---------- 1. 去掉实时模糊 ---------- */
-  /* 顶栏底色本来就是不透明的 --topbar，这层模糊纯属浪费 GPU */
-  body .site-header:after{display:none!important}
+  /* ---------- 1. 顶栏：按主题 60% 半透明 + 一层轻模糊 ---------- */
+  /* 底色留在元素本身，模糊放在透明伪元素上，安卓 WebView 不会把底色合成丢。
+     60% 透明度保证滚动内容不会和顶栏文字糊在一起，同时保留透出主题色的层次。 */
+  body .site-header,
+  [data-theme="dark"] body .site-header,
+  [data-theme="glass"] body .site-header,
+  html.is-app .site-header,
+  html[data-theme].is-app .site-header{
+    background:color-mix(in srgb,var(--topbar) 60%,transparent)!important;
+    border-bottom:1px solid var(--topbar-line)!important;
+    box-shadow:var(--topbar-shadow)!important;
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+  body .site-header:before{content:none!important;display:none!important}
+  body .site-header:after,
+  html.is-app .site-header:after{
+    content:""!important;display:block!important;
+    position:absolute;left:0;right:0;top:0;bottom:0;z-index:0;pointer-events:none;
+    -webkit-backdrop-filter:blur(12px) saturate(150%);
+    backdrop-filter:blur(12px) saturate(150%);
+  }
+  body .site-header .nav-shell{position:relative;z-index:1}
   /* 常驻底栏改成 98% 实色，视觉几乎不变，滚动时不再逐帧模糊采样 */
   .mini-player,.mobile-tabbar,
   html.is-app .mini-player,html.is-app .mobile-tabbar{
@@ -2952,4 +2971,68 @@ button,a,.song-row,.song-card,.personal-song{-webkit-tap-highlight-color:transpa
   .mini-player,.player-host.is-expanded .player-panel,.main-content.page-enter,
   .np-bg span,.vinyl-eq i,.np-halo{animation:none!important}
   .mini-player,.player-panel,.queue-panel,.np-bg span{transition:none!important}
+}
+
+/* ============================================================
+   v1.2.61 手机顶栏精简 / 我的-设置 / 桌面长标题滚动
+   ============================================================ */
+@media(max-width:680px){
+  /* App 顶栏只保留中间的歌词；菜单、Logo、更新、主题移到「我的」设置里 */
+  html.is-app .site-header .mobile-menu,
+  html.is-app .site-header .brand,
+  html.is-app .site-header .header-actions{display:none!important}
+  html.is-app .site-header .nav-shell{justify-content:center;gap:0;padding-left:14px;padding-right:14px}
+  html.is-app .site-header .app-top-lyric{max-width:100%;margin:0 auto}
+}
+
+/* 我的-设置：与卡片同一视觉语言，整行可点、触控热区 ≥ 52px */
+.settings-panel{margin-top:22px}
+.settings-heading h2{margin:3px 0 0;font-size:20px;letter-spacing:-.03em}
+.settings-heading small{display:block;margin-top:3px;color:var(--muted);font-size:12px}
+.settings-list{display:flex;flex-direction:column;margin-top:16px;border-top:1px solid var(--line)}
+.settings-row{
+  display:flex;align-items:center;gap:13px;width:100%;min-height:58px;padding:10px 4px;
+  border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;
+  color:var(--ink);text-align:left;transition:background-color .18s ease;
+}
+.settings-row:last-child{border-bottom:0}
+.settings-row:hover{background:color-mix(in srgb,var(--forest) 4%,transparent)}
+.settings-icon{
+  display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:13px;
+  background:var(--mint);color:var(--forest);
+}
+.settings-icon .icon{width:19px;height:19px}
+.settings-copy{display:flex;flex-direction:column;min-width:0;flex:1}
+.settings-copy strong{font-size:14px;font-weight:700;line-height:1.4}
+.settings-copy small{font-size:11.5px;color:var(--muted);line-height:1.4}
+.settings-arrow{display:grid;place-items:center;color:color-mix(in srgb,var(--muted) 70%,transparent);flex:none}
+.settings-arrow .icon{width:16px;height:16px}
+@media(max-width:680px){
+  .settings-panel{border-radius:18px;padding:18px 16px}
+  .settings-heading h2{font-size:18px}
+  .settings-row:active{background:color-mix(in srgb,var(--forest) 7%,transparent)}
+}
+
+/* 桌面播放条：歌手/歌名各自固定槽位，超长时在槽内缓慢来回滚动，不再挤占中间与右侧 */
+.dock-clip{position:relative;display:block;min-width:0;overflow:hidden}
+.dock-clip>span{display:inline-block;white-space:nowrap;vertical-align:bottom}
+.dock-clip.is-overflow>span{
+  animation:dock-marquee var(--marquee-duration,12s) ease-in-out infinite alternate;
+}
+.dock-clip:hover>span{animation-play-state:paused}
+@keyframes dock-marquee{
+  0%,9%{transform:translateX(0)}
+  91%,100%{transform:translateX(var(--marquee-shift,0))}
+}
+@media(min-width:681px){
+  .player-host.is-expanded .player-panel-head .np-artist-line{overflow:hidden}
+  .dock-clip-artist{flex:0 1 auto;max-width:42%}
+  .dock-clip-title{flex:1 1 auto;min-width:0}
+}
+@media(max-width:680px){
+  .dock-clip-title{display:none}
+  .dock-clip-artist{flex:1 1 auto;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .dock-clip.is-overflow>span{animation:none}
 }

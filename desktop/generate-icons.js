@@ -71,23 +71,32 @@ if (process.platform !== 'darwin' || !fs.existsSync(CHROME) || !fs.existsSync(MA
   if (missing.length) throw Error(`缺少 ${missing.map(item => item.label).join('、')}，且当前环境无法渲染图标（需要 macOS + Chrome + logo-master.png）`);
   console.log('Skipped icon rendering (keeps existing icons).');
 } else {
-  fs.writeFileSync(target, render(CHROME, page(
-    `<img src="${dataUri(MASTER)}" width="${TILE}" height="${TILE}" style="position:absolute;left:${MARGIN}px;top:${MARGIN}px;width:${TILE}px;height:${TILE}px">`,
-  ), CANVAS));
-  // 菜单栏图标走模板图（只取 alpha）：白色音符在透明底上的精确轮廓
-  if (fs.existsSync(TRAY_NOTE)) {
-    fs.copyFileSync(TRAY_NOTE, path.join(__dirname, 'tray-icon.png'));
+  try {
+    fs.writeFileSync(target, render(CHROME, page(
+      `<img src="${dataUri(MASTER)}" width="${TILE}" height="${TILE}" style="position:absolute;left:${MARGIN}px;top:${MARGIN}px;width:${TILE}px;height:${TILE}px">`,
+    ), CANVAS));
+    // 菜单栏图标走模板图（只取 alpha）：白色音符在透明底上的精确轮廓
+    if (fs.existsSync(TRAY_NOTE)) {
+      fs.copyFileSync(TRAY_NOTE, path.join(__dirname, 'tray-icon.png'));
+    }
+    for (const [size, file] of RASTERS) {
+      const destination = path.join(ROOT, file);
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
+      fs.writeFileSync(destination, render(CHROME, square(dataUri(MASTER), size), size));
+    }
+    // Windows 安装器需要多尺寸 ico：有 PIL 就顺手重生成，没有就保留现有文件
+    const ico = path.join(__dirname, 'build', 'icon.ico');
+    const py = spawnSync('python3', ['-c', [
+      'from PIL import Image',
+      `Image.open(${JSON.stringify(target)}).convert("RGBA").save(${JSON.stringify(ico)}, sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])`,
+    ].join('\n')], { stdio: 'ignore' });
+    console.log(`Generated app-icon.png ${CANVAS}x${CANVAS} (macOS grid: tile ${TILE}), tray icon and ${RASTERS.length} site icons.`);
+  } catch (error) {
+    // Chrome 无头渲染偶发超时（系统 Chrome 更新/权限弹窗都会触发）。
+    // 只要现有图标齐全，就不该让整个安装包构建失败。
+    const missing = [target, ...RASTERS.map(([, file]) => path.join(ROOT, file))]
+      .filter(file => !fs.existsSync(file));
+    if (missing.length) throw error;
+    console.log(`Icon rendering skipped, kept existing icons: ${error.message}`);
   }
-  for (const [size, file] of RASTERS) {
-    const destination = path.join(ROOT, file);
-    fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.writeFileSync(destination, render(CHROME, square(dataUri(MASTER), size), size));
-  }
-  // Windows 安装器需要多尺寸 ico：有 PIL 就顺手重生成，没有就保留现有文件
-  const ico = path.join(__dirname, 'build', 'icon.ico');
-  const py = spawnSync('python3', ['-c', [
-    'from PIL import Image',
-    `Image.open(${JSON.stringify(target)}).convert("RGBA").save(${JSON.stringify(ico)}, sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])`,
-  ].join('\n')], { stdio: 'ignore' });
-  console.log(`Generated app-icon.png ${CANVAS}x${CANVAS} (macOS grid: tile ${TILE}), tray icon and ${RASTERS.length} site icons.`);
 }

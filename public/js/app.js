@@ -291,7 +291,25 @@
     if (label) label.textContent = THEME_NAMES[theme];
     const sideLabel = document.getElementById('side-theme-name');
     if (sideLabel) sideLabel.textContent = THEME_NAMES[theme];
+    // 「我的」设置里的主题名称同步
+    const settingsLabel = document.getElementById('settings-theme-label');
+    if (settingsLabel) settingsLabel.textContent = THEME_NAMES[theme];
     themeSheet.querySelectorAll('[data-theme-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme)));
+  }
+  // 长歌名/歌手在固定槽位内缓慢来回滚动，避免撑开桌面播放条
+  function syncDockMarquee() {
+    document.querySelectorAll('.dock-clip').forEach(clip => {
+      const inner = clip.firstElementChild;
+      if (!inner) return;
+      clip.classList.remove('is-overflow');
+      inner.style.removeProperty('--marquee-shift');
+      const overflow = Math.ceil(inner.scrollWidth - clip.clientWidth);
+      if (overflow > 6) {
+        inner.style.setProperty('--marquee-shift', `-${overflow + 2}px`);
+        inner.style.setProperty('--marquee-duration', `${Math.min(18, Math.max(8, overflow / 26))}s`);
+        clip.classList.add('is-overflow');
+      }
+    });
   }
   function setTheme(theme) {
     if (!THEMES.includes(theme)) return;
@@ -1165,6 +1183,7 @@
       miniTitle.textContent = '未末音乐 · 今日推荐';
       miniArtist.textContent = '点击开始播放';
       if (dockTitle) dockTitle.textContent = '选择一首歌';
+      requestAnimationFrame(syncDockMarquee);
       loadLyrics(null);
       setCoverImage(npCoverImg, npCover);
       setCoverImage(miniCoverImg, miniCover);
@@ -1188,6 +1207,7 @@
       miniArtist.textContent = '点击开始播放';
     }
     if (dockTitle) dockTitle.textContent = title;
+    requestAnimationFrame(syncDockMarquee);
     setCoverImage(npCoverImg, npCover, current.cover);
     setCoverImage(miniCoverImg, miniCover, queuedCurrent() ? current.cover : '');
     syncHeroCover(current.cover);
@@ -1629,7 +1649,9 @@
     if (event.target.closest('#install-app')) { startInstall(); return; }
     if (event.target.closest('#install-copy-link')) { copyInstallLink(); return; }
     if (event.target.closest('[data-install-close]')) { closeInstallDialog(); return; }
-    if (event.target.closest('#theme-mobile-trigger') || event.target.closest('[data-open-theme]')) { openThemeSheet(); return; }
+    if (event.target.closest('#theme-mobile-trigger') || event.target.closest('[data-open-theme]') || event.target.closest('#settings-theme')) { openThemeSheet(); return; }
+    // 「我的」设置里的检查更新复用顶栏同一个更新按钮逻辑
+    if (event.target.closest('#settings-update')) { document.getElementById('app-update')?.click(); return; }
     if (event.target.closest('[data-theme-close]')) { closeThemeSheet(); return; }
     if (event.target.closest('#mobile-menu')) { setMobileMenuOpen(!document.body.classList.contains('nav-open')); return; }
     // App 顶栏居中的当前歌词：点一下进入播放页，未播放时先播第一首
@@ -1984,6 +2006,18 @@
   try { localStorage.removeItem('qiuqiumusic.sound'); } catch {}
   updateInstallButton();
   updateNavScrollHint();
+  requestAnimationFrame(syncDockMarquee);
+  let dockResizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(dockResizeTimer);
+    dockResizeTimer = setTimeout(syncDockMarquee, 160);
+  }, { passive: true });
+  // 播放条展开/收起、封面切换都会改变可用宽度，类名变化后重新测量是否需要滚动
+  const playerHost = document.getElementById('site-player');
+  if (playerHost && 'MutationObserver' in window) {
+    new MutationObserver(() => requestAnimationFrame(syncDockMarquee))
+      .observe(playerHost, { attributes: true, attributeFilter: ['class'] });
+  }
   // 从后台切回时自检：WebView 偶发不重绘会停在空白页，这里主动重载一次，
   // 不用再退出 App 重进（原生层还有遮罩与重建兜底）。
   let hiddenAt = 0;
@@ -1996,6 +2030,9 @@
     if (loading && !loading.hidden) return;
     if (main && main.offsetHeight > 0 && main.textContent.trim().length > 2) return;
     blankReloadAt = Date.now();
+    // App 内不再用 location.reload 自愈：原生层已经用「视觉提交 + 像素检测」恢复，
+    // 页面自己 reload 反而会打断播放并制造白屏/花屏闪烁。
+    if (document.documentElement.classList.contains('is-app')) return;
     location.reload();
   }
   document.addEventListener('visibilitychange', () => {

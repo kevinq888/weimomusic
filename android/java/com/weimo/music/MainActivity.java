@@ -77,6 +77,11 @@ public class MainActivity extends Activity {
     private boolean booted;
     private boolean ready;
     private boolean pageReady;
+    /** WebView 是否真正提交过一帧画面。JS 有内容不等于屏幕有内容，揭开遮罩必须以这一项为准。 */
+    private boolean surfacePainted;
+    /** 回前台揭开遮罩后做一次像素级空白检测，专门抓“页面活着但屏幕是白的”。 */
+    private boolean pendingPixelCheck;
+    private int pixelFails;
     private int blankChecks;
     private boolean healthChecking;
     private boolean resumedOnce;
@@ -200,8 +205,19 @@ public class MainActivity extends Activity {
         // 任一成立才盖遮罩，三者同时不成立（渲染进程刚被回收、还没抓到帧）时
         // 就会直接露出 WebView 的空白底——这就是切后台回来偶发纯白屏的来源。
         if (web != null) {
+            surfacePainted = false;
+            // 锁屏/切换应用后 WebView 的合成层可能被系统释放：显式唤醒并强制重绘，
+            // 否则 JS 一切正常、屏幕却停在空白帧。
+            try {
+                web.onResume();
+                web.resumeTimers();
+            } catch (Throwable error) {
+                BootLog.append("java: webview resume failed: " + error);
+            }
             showMask();
-            web.invalidate();
+            forceRedraw();
+            // 回前台后要求“画面像素”也正常，而不只是 DOM 正常
+            if (resumedOnce) pendingPixelCheck = true;
             verifyPage();
         }
         if (!resumedOnce) {
@@ -242,6 +258,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         captureFrame();
+        // 回前台会重新做视觉校验，这里清掉上一轮的检测状态
+        pendingPixelCheck = false;
+        pixelFails = 0;
+        // 不调用 web.onPause()/pauseTimers()：那会暂停页面 JS，
+        // 导致后台播完一首后无法自动下一首；只清校验状态即可。
         super.onPause();
     }
 
@@ -312,9 +333,10 @@ public class MainActivity extends Activity {
         final long seq = ++maskSeq;
         healthChecking = true;
         view.evaluateJavascript(
+                // 不再依赖页面自定义的 playerReady 标记：只要 DOM 有真实内容就算健康，
+                // 避免页面脚本任何一处异常导致每次回前台都被误判并整页重载。
                 "(function(){try{var m=document.querySelector('main.main-content');"
-                        + "var ok=document.readyState!=='loading'&&m&&m.textContent.trim().length>2&&m.offsetHeight>0;"
-                        + "return ok&&document.documentElement.dataset.playerReady==='true'}catch(e){return false}})()",
+                        + "return !!(document.readyState!=='loading'&&m&&m.textContent.trim().length>2&&m.offsetHeight>0)}catch(e){return false}})()",
                 value -> ui.post(() -> {
                     if (seq != maskSeq || view != web) return;
                     healthChecking = false;
@@ -347,8 +369,16 @@ public class MainActivity extends Activity {
             onRenderGone();
             return;
         }
-        BootLog.append("run: " + reason + " -> reload");
-        loadPage();
+        BootLog.append("run: " + reason + " -> restart service & probe");
+        // 关键：不能直接 loadPage。后台期间本地 :node 进程可能已被系统回收，
+        // 直接加载会得到 Chromium 的错误页（白底），页面上无法恢复。
+        // 统一先探测/拉起服务，确认端口可用后再由 loadApp 加载页面，全程遮罩不揭开。
+        if (foreground) {
+            startNodeService();
+            probe(0);
+        } else {
+            servicePending = true;
+        }
     }
 
     /**
@@ -389,32 +419,91 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 等 WebView 提交了新画面再揭开；页面还没就绪时保持遮罩，由 onPageChecked 接手。 */
+    /** 等 WebView 提交了新画面再揭开；只认“视觉提交”，DOM 就绪不算数。 */
     private void scheduleReveal() {
-        final long seq = ++maskSeq;
-        ui.postDelayed(() -> {
-            if (seq != maskSeq || web == null) return;
-            try {
-                web.postVisualStateCallback(seq, new WebView.VisualStateCallback() {
-                    @Override
-                    public void onComplete(long requestId) {
-                        ui.post(() -> {
-                            if (seq == maskSeq) revealPage();
-                        });
-                    }
-                });
-            } catch (Throwable ignored) {
-            }
-        }, 260);
-        // 兜底只揭“已确认就绪”的页面；页面未就绪时继续盖住，等 onPageChecked 再揭
-        ui.postDelayed(() -> {
-            if (seq == maskSeq && pageReady) revealPage();
-        }, 1400);
+        // 每一次真正揭开（冷启动/回前台/重载）都做一次像素兜底检查，
+        // 覆盖“锁屏后进程被杀、重新冷启动”这种不走 onResume 恢复的路径。
+        pendingPixelCheck = true;
+        requestPaintProof(0);
     }
 
-    /** 只有页面确认有内容时才揭开遮罩，避免露出白底或重新加载中的空页。 */
+    /**
+     * 揭开遮罩前必须拿到一次真正的视觉提交回执。
+     * 旧逻辑只看 DOM，1.4 秒后无条件揭开；当合成层被系统释放、
+     * JS 一切正常但屏幕停在空白帧时，就会稳定复现白屏。
+     */
+    private void requestPaintProof(final int attempt) {
+        final WebView view = web;
+        if (view == null || !pageReady) return;
+        final long seq = ++maskSeq;
+        final boolean[] done = { false };
+        try {
+            view.postVisualStateCallback(seq, new WebView.VisualStateCallback() {
+                @Override
+                public void onComplete(long requestId) {
+                    ui.post(() -> {
+                        if (seq != maskSeq) return;
+                        done[0] = true;
+                        surfacePainted = true;
+                        ui.postDelayed(() -> {
+                            if (seq == maskSeq && surfacePainted && pageReady) revealPage();
+                        }, 40);
+                    });
+                }
+            });
+        } catch (Throwable error) {
+            BootLog.append("java: visual callback failed: " + error);
+        }
+        // 视觉层迟迟不提交：先强制重绘再要一次；连续失败说明渲染层已经坏了，整块重建。
+        ui.postDelayed(() -> {
+            if (seq != maskSeq || done[0] || !pageReady) return;
+            if (attempt < 2) {
+                BootLog.append("run: paint proof retry " + (attempt + 1));
+                forceRedraw();
+                requestPaintProof(attempt + 1);
+                return;
+            }
+            // 部分 ROM 不回调视觉状态：不再死等，先揭开，再用像素级检测兜底。
+            // 像素检测发现真是空白时会重新盖上并强制重绘/重建，绝不把白屏留给用户。
+            BootLog.append("run: paint proof missing, reveal then verify pixels");
+            surfacePainted = true;
+            pendingPixelCheck = true;
+            revealPage();
+        }, 850);
+    }
+
+    /**
+     * 强制 WebView 重新合成一帧：后台/锁屏后合成层可能被系统释放，
+     * 只 invalidate 不一定能触发重新栅格化，切一次硬件层可以稳定逼出一帧。
+     */
+    private void forceRedraw() {
+        final WebView view = web;
+        if (view == null) return;
+        try {
+            view.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            view.invalidate();
+            view.postInvalidateOnAnimation();
+            ui.postDelayed(() -> {
+                if (view != web) return;
+                try {
+                    view.setLayerType(View.LAYER_TYPE_NONE, null);
+                    view.invalidate();
+                } catch (Throwable ignored) {
+                }
+            }, 180);
+        } catch (Throwable error) {
+            BootLog.append("java: force redraw failed: " + error);
+        }
+    }
+
+    /** 只有页面确认有内容、且画面确实提交过时才揭开，避免露出白底或重新加载中的空页。 */
     private void revealPage() {
-        if (!pageReady) return;
+        if (!pageReady || !surfacePainted) return;
+        if (pendingPixelCheck) {
+            pendingPixelCheck = false;
+            // 揭开后再做一次像素级检查：DOM 正常但合成结果是白屏时，这一步能抓住。
+            ui.postDelayed(this::checkBlankPixels, 700);
+        }
         final View cover = mask != null && mask.getVisibility() == View.VISIBLE ? mask
                 : brandCover != null && brandCover.getVisibility() == View.VISIBLE ? brandCover : null;
         if (cover == null) return;
@@ -427,7 +516,92 @@ public class MainActivity extends Activity {
                 brandCover.setVisibility(View.GONE);
                 brandCover.setAlpha(1f);
             }
+            surfacePainted = false;
         }).start();
+    }
+
+    /**
+     * 像素级白屏检测：页面在 JS 层完全健康、但 WebView 合成层是空白时，
+     * 只靠 DOM/心跳永远发现不了。这里直接抓 WebView 区域的屏幕像素，
+     * 如果整块颜色几乎完全一致（纯白/纯黑/纯色），就判定为空白并恢复。
+     */
+    private void checkBlankPixels() {
+        final WebView view = web;
+        if (view == null || !pageReady || isFinishing() || isDestroyed()) return;
+        if (mask != null && mask.getVisibility() == View.VISIBLE) return;
+        final int width = view.getWidth();
+        final int height = view.getHeight();
+        if (width <= 0 || height <= 0) return;
+        final Bitmap shot;
+        try {
+            shot = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        } catch (Throwable error) {
+            BootLog.append("java: blank check alloc failed: " + error);
+            return;
+        }
+        final int[] location = new int[2];
+        view.getLocationInWindow(location);
+        try {
+            PixelCopy.request(getWindow(),
+                    new android.graphics.Rect(location[0], location[1], location[0] + width, location[1] + height),
+                    shot,
+                    result -> ui.post(() -> {
+                        boolean blank = false;
+                        try {
+                            blank = result == PixelCopy.SUCCESS && isUniformFrame(shot);
+                        } finally {
+                            shot.recycle();
+                        }
+                        if (!blank) {
+                            pixelFails = 0;
+                            return;
+                        }
+                        pixelFails++;
+                        BootLog.append("run: uniform blank frame detected " + pixelFails);
+                        surfacePainted = false;
+                        showMask();
+                        forceRedraw();
+                        if (pixelFails >= 2) {
+                            pixelFails = 0;
+                            pageReady = false;
+                            onRenderGone();
+                            return;
+                        }
+                        pendingPixelCheck = true;
+                        scheduleReveal();
+                    }),
+                    ui);
+        } catch (Throwable error) {
+            shot.recycle();
+            BootLog.append("java: blank check failed: " + error);
+        }
+    }
+
+    /** 采样整屏：颜色范围极小（或几乎全白）说明只有底色，没有任何页面内容。 */
+    private boolean isUniformFrame(Bitmap frame) {
+        int width = frame.getWidth();
+        int height = frame.getHeight();
+        int stepX = Math.max(6, width / 48);
+        int stepY = Math.max(6, height / 48);
+        int min = 255;
+        int max = 0;
+        int white = 0;
+        int samples = 0;
+        for (int y = 0; y < height; y += stepY) {
+            for (int x = 0; x < width; x += stepX) {
+                int color = frame.getPixel(x, y);
+                int r = (color >> 16) & 0xFF;
+                int g = (color >> 8) & 0xFF;
+                int b = color & 0xFF;
+                int luminance = (r * 30 + g * 59 + b * 11) / 100;
+                min = Math.min(min, luminance);
+                max = Math.max(max, luminance);
+                if (r > 250 && g > 250 && b > 250) white++;
+                samples++;
+            }
+        }
+        if (samples == 0) return true;
+        return (max - min) <= 6 || white >= samples * 0.995;
     }
 
     /** 遮罩淡出后再守一会儿：页面若在切回前台后再次变空，立刻重新盖上并重载。 */
@@ -443,11 +617,8 @@ public class MainActivity extends Activity {
                     value -> ui.post(() -> {
                         if (seq != watchSeq || view != web || !pageReady) return;
                         if ("true".equals(value)) return;
-                        BootLog.append("run: page blank after reveal, cover and reload");
-                        showMask();
-                        pageReady = false;
-                        reloads = 0;
-                        loadPage();
+                        BootLog.append("run: page blank after reveal, recover");
+                        recoverFromResume("blank after reveal");
                     }));
         }, 1500);
     }
@@ -496,8 +667,25 @@ public class MainActivity extends Activity {
         heartbeatSeq++;
         heartbeatMiss = 0;
         pageReady = false;
+        surfacePainted = false;
+        pendingPixelCheck = false;
+        pixelFails = 0;
         ready = false;
+        final WebView old = web;
         web = null;
+        // 真正销毁旧 WebView：否则旧渲染进程/图层会继续占用内存，
+        // 也是部分机型反复白屏后越用越卡的来源。
+        if (old != null) {
+            try {
+                if (old.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) old.getParent()).removeView(old);
+                }
+                old.stopLoading();
+                old.destroy();
+            } catch (Throwable error) {
+                BootLog.append("java: destroy old webview failed: " + error);
+            }
+        }
         // 旧帧留在 ImageView 上：重建期间继续显示上一帧，等新页面真正就绪再淡出，
         // 这样即使渲染进程被系统强杀，用户也看不到中间的白底/启动页闪烁。
         if (playback != null) {
@@ -840,6 +1028,7 @@ public class MainActivity extends Activity {
 
     private void loadPage() {
         if (web == null) return;
+        surfacePainted = false;
         // 带上版本号：装了新包后 URL 变化，WebView 不会拿旧 HTML 缓存糊弄人
         StringBuilder url = new StringBuilder("http://127.0.0.1:").append(activePort)
                 .append("/?v=").append(appVersion());
@@ -877,6 +1066,7 @@ public class MainActivity extends Activity {
             rebuilds = 0;
             resumeFails = 0;
             heartbeatMiss = 0;
+            pixelFails = 0;
             if (!pageReady) {
                 pageReady = true;
                 resumedOnce = true;
@@ -887,8 +1077,8 @@ public class MainActivity extends Activity {
                 BootLog.finish();
                 BootLog.setFailures(0);
             }
-            // 页面确认有内容后，再等一帧把上一帧遮罩淡出
-            ui.postDelayed(this::revealPage, 60);
+            // 页面确认有内容后仍然要等一次真正的视觉提交，再淡出上一帧遮罩
+            scheduleReveal();
             // 淡出后再守一会儿，防止切回前台后页面又变空
             watchAfterReveal();
             return;
@@ -904,10 +1094,9 @@ public class MainActivity extends Activity {
                 return;
             }
             blankChecks = 0;
-            BootLog.append("run: page blank after restore, reload");
-            pageReady = false;
-            reloads = 0;
-            loadPage();
+            BootLog.append("run: page blank after restore, restart service & probe");
+            // 先确认本地服务还活着再导航，避免直接跳到 Chromium 的错误页
+            recoverFromResume("page blank after restore");
             return;
         }
         blankChecks = 0;
@@ -926,6 +1115,8 @@ public class MainActivity extends Activity {
         }
         reloads++;
         BootLog.append("run: blank page, reload " + reloads);
+        showMask();
+        surfacePainted = false;
         loadPage();
     }
 
@@ -933,7 +1124,10 @@ public class MainActivity extends Activity {
     void onPageError() {
         if (web == null) return;
         pageReady = false;
+        surfacePainted = false;
         ready = false;
+        // 错误页本身是白底：先盖回上一帧/品牌遮罩，再重试服务，绝不能让 Chromium 错误页露出来
+        showMask();
         BootLog.append("run: page load error");
         if (reloads >= 3) {
             if (rebuilds < 1) {
