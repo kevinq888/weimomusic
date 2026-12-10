@@ -128,6 +128,17 @@
     return `已是最新版本 v${currentVersion}`;
   }
 
+  // 有新版本时只做提示：底部「我的」红点 + 设置卡片提示，不主动下载/安装
+  function updateBadge(show) {
+    document.querySelectorAll('[data-update-dot]').forEach(dot => { dot.hidden = !show; });
+    const panel = document.querySelector('.settings-panel');
+    if (panel) panel.classList.toggle('has-update', !!show);
+    const summary = document.getElementById('settings-summary');
+    if (summary) summary.textContent = show && latest ? `发现新版本 v${latest}，点开更新` : '主题皮肤、版本与服务状态';
+    const version = document.getElementById('settings-version');
+    if (version) version.textContent = show && latest ? `发现新版本 v${latest}，点击更新` : `当前版本 v${currentVersion}`;
+  }
+
   function setState(next, label, detail = {}) {
     state = next;
     button.dataset.state = next;
@@ -139,6 +150,9 @@
       const percent = clampPercent(detail);
       button.style.setProperty('--update-progress', String(percent));
       button.dataset.progress = String(percent);
+    }
+    if (state !== 'checking' && state !== 'error') {
+      updateBadge(state === 'available' || state === 'ready' || state === 'downloading');
     }
     renderToast(label, detail);
   }
@@ -160,6 +174,8 @@
 
   // 下载中显示百分比 + 速度，下载完成把按钮和浮层都变成明确的「一键更新」
   function renderToast(label, detail = {}) {
+    // 自动检查到新版本时只亮红点，不弹浮层、不下载
+    if (detail.silent) { toast.hidden = true; return; }
     const showable = state === 'downloading' || state === 'ready' || state === 'available';
     if (!showable) {
       toast.hidden = true;
@@ -439,10 +455,12 @@
         setState('latest', `线上部署尚未更新，请稍后再试`);
         return;
       }
-      setState('ready', `发现新版本 v${latest}，点击更新`);
+      setState('ready', `发现新版本 v${latest}，点击更新`, { silent: !manual });
       return;
     }
-    if (kind === 'android-web') { setState('available', `发现新版本 v${latest}，点击下载`); return; }
+    if (kind === 'android-web') { setState('available', `发现新版本 v${latest}，点击下载`, { silent: !manual }); return; }
+    // 自动检查只提示，不下载；用户点「检查更新/立即更新」时才真正开始
+    if (!manual) { setState('available', `发现新版本 v${latest}，进入「我的」更新`, { silent: true }); return; }
     ensureDownload();
   }
 

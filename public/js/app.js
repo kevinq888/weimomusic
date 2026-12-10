@@ -591,19 +591,17 @@
       updatePlayer();
     });
   }
-  // 全屏播放页背景：每首歌一套现代渐变配色，切歌时整屏淡入换色
-  // 全部落在绯红—酒红—珊瑚这一段暖色里，和「浅绯」皮肤统一，不再出现整屏墨绿/深蓝
+  // 全屏播放页背景：8 套不同色相的深色渐变，亮度接近、白字都清晰，
+  // 切换歌曲时固定跨越 3 个色系，保证每次换色都能明显看出来。
   const PLAYER_PALETTE = [
-    ['#2a0f16', '#521d29', '#17080d'],
-    ['#2f1216', '#5d2a24', '#1a0a0b'],
-    ['#33101f', '#5f2340', '#1b0912'],
-    ['#2b1410', '#5a3126', '#180b08'],
-    ['#301018', '#5c2431', '#1a080d'],
-    ['#2a1220', '#562944', '#160a12'],
-    ['#341218', '#612a2a', '#1c0a0b'],
-    ['#2c1013', '#55231f', '#170808'],
-    ['#331418', '#602e2a', '#1b0b0a'],
-    ['#251016', '#4a2029', '#14080c'],
+    ['#0b3b36', '#1c6f63', '#071f1c'], // 深海青
+    ['#171c4a', '#394a9c', '#0b0e28'], // 靛蓝
+    ['#35103a', '#70307a', '#1a071d'], // 紫罗兰
+    ['#3d1c0c', '#8a4a20', '#1f0c05'], // 琥珀棕
+    ['#0a2b3f', '#1f6180', '#061620'], // 海蓝
+    ['#22300f', '#56742a', '#0f1507'], // 苔绿
+    ['#3a0f20', '#7d2440', '#1b0710'], // 酒红
+    ['#1a2428', '#40575e', '#0a1012'], // 石墨蓝
   ];
   let backdropSlot = 0;
   let backdropIndex = -1;
@@ -617,8 +615,8 @@
     if (song && songKey === backdropSongKey) return;
     backdropSongKey = songKey;
     const index = song ? coverHue(song.id || song.title) % PLAYER_PALETTE.length : -1;
-    // 换歌时取到相同色系就顺延一套，保证「一切换就换一种背景色」
-    const next = index < 0 ? -1 : (index === backdropIndex ? (index + 1) % PLAYER_PALETTE.length : index);
+    // 首首按哈希落色；之后每次固定 +3 个色系，相邻两首的颜色差别足够大
+    const next = index < 0 ? -1 : backdropIndex < 0 ? index : (backdropIndex + 3) % PLAYER_PALETTE.length;
     if (next === backdropIndex) return;
     backdropIndex = next;
     if (next < 0) {
@@ -1649,6 +1647,18 @@
     if (event.target.closest('#install-app')) { startInstall(); return; }
     if (event.target.closest('#install-copy-link')) { copyInstallLink(); return; }
     if (event.target.closest('[data-install-close]')) { closeInstallDialog(); return; }
+    // 我的页折叠卡片：所有模块默认收起，点右上角展开
+    const collapseToggle = event.target.closest('[data-collapse-toggle]');
+    if (collapseToggle) {
+      const card = collapseToggle.closest('[data-collapsible]');
+      if (card) {
+        const collapsed = card.classList.toggle('is-collapsed');
+        const title = card.querySelector('h2')?.textContent || '模块';
+        collapseToggle.setAttribute('aria-expanded', String(!collapsed));
+        collapseToggle.setAttribute('aria-label', `${collapsed ? '展开' : '收起'}${title}`);
+      }
+      return;
+    }
     if (event.target.closest('#theme-mobile-trigger') || event.target.closest('[data-open-theme]') || event.target.closest('#settings-theme')) { openThemeSheet(); return; }
     // 「我的」设置里的检查更新复用顶栏同一个更新按钮逻辑
     if (event.target.closest('#settings-update')) { document.getElementById('app-update')?.click(); return; }

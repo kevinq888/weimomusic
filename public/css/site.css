@@ -3036,3 +3036,55 @@ button,a,.song-row,.song-card,.personal-song{-webkit-tap-highlight-color:transpa
 @media(prefers-reduced-motion:reduce){
   .dock-clip.is-overflow>span{animation:none}
 }
+
+/* ============================================================
+   v1.2.62 页面留白收紧 / 我的页折叠 / 更新红点
+   ============================================================ */
+@media(max-width:680px){
+  /* 顶栏下方与底栏上方不再留多余的空白，所有页面统一上移、收紧 */
+  html.is-app .main-content{
+    padding-top:4px!important;
+    padding-bottom:calc(126px + var(--safe-bottom, env(safe-area-inset-bottom)))!important;
+  }
+  html.is-app .page-intro{padding-top:14px;padding-bottom:20px}
+  html.is-app .main-content>.panel{margin-bottom:16px}
+}
+
+/* 我的页折叠卡片：默认只露出标题，点右上角展开 */
+.collapsible.is-collapsed>[data-collapse-body]{display:none}
+.collapse-toggle{
+  position:relative;display:grid;place-items:center;width:38px;height:38px;flex:none;
+  margin-left:auto;border:1px solid var(--line);border-radius:50%;background:var(--white);
+  color:var(--muted);transition:transform .16s var(--ease-press),background-color .18s ease,color .18s ease;
+}
+.collapse-toggle .icon{width:17px;height:17px;transition:transform .2s var(--ease-press)}
+.collapse-toggle[aria-expanded="true"]{color:var(--forest);background:var(--mint);border-color:transparent}
+.collapse-toggle[aria-expanded="true"] .icon{transform:rotate(180deg)}
+.collapse-toggle:hover{color:var(--forest)}
+.collapse-toggle:active{transform:scale(.92)}
+.settings-heading{display:flex;align-items:flex-start;gap:12px}
+.settings-heading-copy{min-width:0;flex:1}
+
+/* 有更新时的小红点：底部「我的」与设置卡片共用 */
+.tab-dot{
+  display:block;width:8px;height:8px;border-radius:50%;background:#e5483c;
+  box-shadow:0 0 0 2px var(--white);
+}
+.mobile-tabbar a .tab-dot{position:absolute;top:6px;right:calc(50% - 15px)}
+.settings-toggle-dot{position:absolute;top:2px;right:2px;box-shadow:0 0 0 2px var(--white)}
+.settings-row .settings-dot{margin-left:auto;flex:none}
+.main-nav a{position:relative}
+.nav-dot{
+  position:absolute;top:5px;right:6px;width:8px;height:8px;border-radius:50%;background:#e5483c;
+  box-shadow:0 0 0 2px var(--cream);
+}
+.settings-panel.has-update #settings-summary{color:#d9453a;font-weight:700}
+.settings-panel.has-update #settings-version{color:#d9453a;font-weight:700}
+.settings-panel.has-update .settings-toggle-dot{animation:dot-breathe 2.4s ease-in-out infinite}
+@keyframes dot-breathe{
+  0%,100%{transform:scale(1);opacity:1}
+  50%{transform:scale(1.22);opacity:.82}
+}
+@media(prefers-reduced-motion:reduce){
+  .settings-panel.has-update .settings-toggle-dot{animation:none}
+}
