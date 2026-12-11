@@ -137,7 +137,12 @@ function routeRequest(req, res) {
       res.setHeader('Cache-Control', 'no-store');
       if (p === '/api/desktop-release') return send(res, 200, JSON.stringify(release), 'application/json; charset=utf-8');
       const target = p.slice('/download/desktop/'.length);
-      if (!Object.hasOwn(release.downloads, target)) return send(res, 404, 'Installer not available', 'text/plain; charset=utf-8');
+      if (!Object.hasOwn(release.downloads, target)) {
+        // 清单暂时拿不到时不要给用户看纯文本报错，直接回退到 Releases 页面
+        res.writeHead(302, { Location: 'https://github.com/kevinq888/weimomusic/releases/latest' });
+        res.end();
+        return;
+      }
       res.writeHead(302, { Location: release.downloads[target] });
       res.end();
     }).catch(() => send(res, 503, 'Download temporarily unavailable', 'text/plain; charset=utf-8'));

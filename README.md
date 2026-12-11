@@ -12,6 +12,14 @@
 - 「我的」头像卡从墨绿色实色块改为与「今日好音乐」一致的浅色卡片：主题色渐变、细边框、柔和投影，8 套主题全部自动适配。
 - 手机端继续减负：没有新增模糊层，卡片列表与折叠动画只用 `transform/opacity`，滚动保持轻量。
 
+| 系统 | 下载 |
+| --- | --- |
+| Android（arm64-v8a） | [weimomusic-1.2.64-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-android-arm64-v8a.apk) |
+| iPhone / iPad（PWA） | [weimomusic-1.2.64-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-iphone.zip) |
+| macOS（Apple 芯片） | [weimomusic-1.2.64-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-mac-arm64.dmg) |
+| macOS（Intel） | [weimomusic-1.2.64-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-mac-x64.dmg) |
+| Windows（64 位） | [weimomusic-1.2.64-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-windows-x64.exe) |
+
 ### v1.2.63
 
 - 修复更新后卡在启动页：像素级空白检测改为「显示过一次页面后」才启用，冷启动首帧不再因 PixelCopy 误报而反复重建 WebView。
@@ -38,13 +46,6 @@
 - 回前台恢复不再直接刷新页面：先探测/拉起本地 Node 服务，确认端口可用后再加载，避免跳到 Chromium 的白色错误页；App 内也取消了页面自身的整页 reload，避免打断播放。
 - 锁屏/切后台回来会显式唤醒 WebView、恢复定时器并强制重新合成一帧，修复“页面活着但屏幕是白的”。
 
-| 系统 | 下载 |
-| --- | --- |
-| Android（arm64-v8a） | [weimomusic-1.2.64-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-android-arm64-v8a.apk) |
-| iPhone / iPad（PWA） | [weimomusic-1.2.64-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-iphone.zip) |
-| macOS（Apple 芯片） | [weimomusic-1.2.64-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-mac-arm64.dmg) |
-| macOS（Intel） | [weimomusic-1.2.64-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-mac-x64.dmg) |
-| Windows（64 位） | [weimomusic-1.2.64-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-windows-x64.exe) |
 
 ## 本地运行
 

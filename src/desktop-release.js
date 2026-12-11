@@ -8,15 +8,31 @@ function downloadsFrom(links) {
   const downloads = {};
   for (const link of links) {
     if (typeof link !== 'string' || !link.startsWith(`${REPO}/releases/download/`)) continue;
-    const match = decodeURI(link).match(/-(macos-arm64|macos-x64|mac-arm64|mac-x64|windows-x64)\.(zip|dmg|exe)$/);
-    if (match) downloads[ALIASES[match[1]] || match[1]] = link;
+    // 只认安装包（mac .dmg / windows .exe），不要把增量更新用的 .zip 当成安装包
+    const match = decodeURI(link).match(/-(macos-arm64|macos-x64|mac-arm64|mac-x64|windows-x64)\.(dmg|exe)$/);
+    if (match) {
+      const key = ALIASES[match[1]] || match[1];
+      // 同一个目标可能出现多次（版本历史 + 当前下载表），保留最先出现的当前版本
+      if (!downloads[key]) downloads[key] = link;
+    }
   }
   return downloads;
 }
 function completeRelease(downloads) {
   return TARGETS.every(target => downloads[target]);
 }
+// 发布命名规则固定，README/GitHub API 都不可用时仍能给出正确安装包地址
+function generatedDownloads(version) {
+  const base = `${REPO}/releases/download/v${version}`;
+  return {
+    'mac-arm64': `${base}/weimomusic-${version}-mac-arm64.dmg`,
+    'mac-x64': `${base}/weimomusic-${version}-mac-x64.dmg`,
+    'windows-x64': `${base}/weimomusic-${version}-windows-x64.exe`,
+  };
+}
 function readmeRelease() {
+  let version = '0.0.0';
+  try { version = require('../package.json').version; } catch {}
   // 安卓/旧包可能没带 README 或版本段落不完整，解析失败不能让服务启动失败
   try {
     const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
@@ -25,10 +41,11 @@ function readmeRelease() {
       const downloads = downloadsFrom([...current[2].matchAll(/\]\((https:\/\/[^)]+)\)/g)].map(match => match[1]));
       if (completeRelease(downloads)) return { version: current[1], downloads };
     }
+    // 下载表被放到版本历史之后时，再从全文找一遍
+    const downloads = downloadsFrom([...readme.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map(match => match[1]));
+    if (completeRelease(downloads)) return { version: current ? current[1] : version, downloads };
   } catch { /* Fall through to the package version. */ }
-  let version = '0.0.0';
-  try { version = require('../package.json').version; } catch {}
-  return { version, downloads: {} };
+  return { version, downloads: generatedDownloads(version) };
 }
 let cached = readmeRelease();
 let nextCheck = 0;
