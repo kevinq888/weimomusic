@@ -3043,7 +3043,7 @@ button,a,.song-row,.song-card,.personal-song{-webkit-tap-highlight-color:transpa
 @media(max-width:680px){
   /* 顶栏下方与底栏上方不再留多余的空白，所有页面统一上移、收紧 */
   html.is-app .main-content{
-    padding-top:4px!important;
+    padding-top:18px!important;
     padding-bottom:calc(126px + var(--safe-bottom, env(safe-area-inset-bottom)))!important;
   }
   html.is-app .page-intro{padding-top:14px;padding-bottom:20px}
@@ -3070,6 +3070,10 @@ button,a,.song-row,.song-card,.personal-song{-webkit-tap-highlight-color:transpa
   display:block;width:8px;height:8px;border-radius:50%;background:#e5483c;
   box-shadow:0 0 0 2px var(--white);
 }
+/* hidden 必须真的隐藏：.tab-dot 的 display:block 会覆盖浏览器默认的 [hidden] */
+.tab-dot[hidden],.nav-dot[hidden],.settings-dot[hidden]{display:none!important}
+.panel-heading[data-collapse-head]{cursor:pointer;user-select:none}
+.panel-heading .panel-sub{display:block;margin-top:2px;color:var(--muted);font-size:12px;line-height:1.4}
 .mobile-tabbar a .tab-dot{position:absolute;top:6px;right:calc(50% - 15px)}
 .settings-toggle-dot{position:absolute;top:2px;right:2px;box-shadow:0 0 0 2px var(--white)}
 .settings-row .settings-dot{margin-left:auto;flex:none}

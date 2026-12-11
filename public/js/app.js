@@ -1647,15 +1647,18 @@
     if (event.target.closest('#install-app')) { startInstall(); return; }
     if (event.target.closest('#install-copy-link')) { copyInstallLink(); return; }
     if (event.target.closest('[data-install-close]')) { closeInstallDialog(); return; }
-    // 我的页折叠卡片：所有模块默认收起，点右上角展开
-    const collapseToggle = event.target.closest('[data-collapse-toggle]');
-    if (collapseToggle) {
+    // 我的页折叠卡片：整个标题栏都可点，右上角箭头同步旋转
+    const collapseToggle = event.target.closest('[data-collapse-toggle], [data-collapse-head]');
+    if (collapseToggle && !event.target.closest('a')) {
       const card = collapseToggle.closest('[data-collapsible]');
       if (card) {
         const collapsed = card.classList.toggle('is-collapsed');
         const title = card.querySelector('h2')?.textContent || '模块';
-        collapseToggle.setAttribute('aria-expanded', String(!collapsed));
-        collapseToggle.setAttribute('aria-label', `${collapsed ? '展开' : '收起'}${title}`);
+        const button = card.querySelector('[data-collapse-toggle]');
+        if (button) {
+          button.setAttribute('aria-expanded', String(!collapsed));
+          button.setAttribute('aria-label', `${collapsed ? '展开' : '收起'}${title}`);
+        }
       }
       return;
     }

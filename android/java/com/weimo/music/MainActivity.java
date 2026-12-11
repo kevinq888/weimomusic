@@ -81,6 +81,8 @@ public class MainActivity extends Activity {
     private boolean surfacePainted;
     /** 回前台揭开遮罩后做一次像素级空白检测，专门抓“页面活着但屏幕是白的”。 */
     private boolean pendingPixelCheck;
+    /** 是否已经成功显示过页面；冷启动首帧不做像素判定，避免误判把启动页卡死。 */
+    private boolean firstRevealDone;
     private int pixelFails;
     private int blankChecks;
     private boolean healthChecking;
@@ -421,9 +423,9 @@ public class MainActivity extends Activity {
 
     /** 等 WebView 提交了新画面再揭开；只认“视觉提交”，DOM 就绪不算数。 */
     private void scheduleReveal() {
-        // 每一次真正揭开（冷启动/回前台/重载）都做一次像素兜底检查，
-        // 覆盖“锁屏后进程被杀、重新冷启动”这种不走 onResume 恢复的路径。
-        pendingPixelCheck = true;
+        // 冷启动首帧不跑像素检测：部分机型 PixelCopy 会返回全黑/全白，
+        // 误判后重新盖遮罩会表现为“一直停在启动页”。
+        pendingPixelCheck = firstRevealDone;
         requestPaintProof(0);
     }
 
@@ -454,22 +456,20 @@ public class MainActivity extends Activity {
         } catch (Throwable error) {
             BootLog.append("java: visual callback failed: " + error);
         }
-        // 视觉层迟迟不提交：先强制重绘再要一次；连续失败说明渲染层已经坏了，整块重建。
+        // 视觉层迟迟不提交：先强制重绘再要一次，随后直接揭开，绝不让启动页无限等待。
         ui.postDelayed(() -> {
             if (seq != maskSeq || done[0] || !pageReady) return;
-            if (attempt < 2) {
+            if (attempt < 1) {
                 BootLog.append("run: paint proof retry " + (attempt + 1));
                 forceRedraw();
                 requestPaintProof(attempt + 1);
                 return;
             }
-            // 部分 ROM 不回调视觉状态：不再死等，先揭开，再用像素级检测兜底。
-            // 像素检测发现真是空白时会重新盖上并强制重绘/重建，绝不把白屏留给用户。
-            BootLog.append("run: paint proof missing, reveal then verify pixels");
+            BootLog.append("run: paint proof missing, reveal");
             surfacePainted = true;
-            pendingPixelCheck = true;
+            pendingPixelCheck = false;
             revealPage();
-        }, 850);
+        }, 500);
     }
 
     /**
@@ -516,6 +516,7 @@ public class MainActivity extends Activity {
                 brandCover.setVisibility(View.GONE);
                 brandCover.setAlpha(1f);
             }
+            firstRevealDone = true;
             surfacePainted = false;
         }).start();
     }
@@ -561,14 +562,16 @@ public class MainActivity extends Activity {
                         surfacePainted = false;
                         showMask();
                         forceRedraw();
-                        if (pixelFails >= 2) {
-                            pixelFails = 0;
-                            pageReady = false;
-                            onRenderGone();
-                            return;
-                        }
-                        pendingPixelCheck = true;
-                        scheduleReveal();
+                        // 只给一次重绘机会，随后无条件揭开。
+                        // 绝不在这里重建 WebView：PixelCopy 在部分 ROM 上会误报全白，
+                        // 之前的“两次空白就重建”正是更新后卡在启动页的原因。
+                        ui.postDelayed(() -> {
+                            if (!pageReady) return;
+                            BootLog.append("run: blank check recovery reveal");
+                            surfacePainted = true;
+                            pendingPixelCheck = false;
+                            revealPage();
+                        }, 900);
                     }),
                     ui);
         } catch (Throwable error) {
@@ -670,6 +673,7 @@ public class MainActivity extends Activity {
         surfacePainted = false;
         pendingPixelCheck = false;
         pixelFails = 0;
+        firstRevealDone = false;
         ready = false;
         final WebView old = web;
         web = null;
@@ -966,6 +970,14 @@ public class MainActivity extends Activity {
         // 删除记录会让探测永远找不到实际端口，表现为启动超时/空白页。
         startNodeService();
         probe(0);
+        // 兜底：长时间没有进入页面就显示可重试的日志页，绝不无限停在启动页
+        ui.postDelayed(this::checkBootStuck, 15000);
+    }
+
+    private void checkBootStuck() {
+        if (pageReady || isFinishing() || isDestroyed() || web == null) return;
+        BootLog.append("run: page not ready after 15s, show log");
+        showLogPage("启动超时", BootLog.read());
     }
 
     /**
