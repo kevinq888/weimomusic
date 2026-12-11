@@ -6,7 +6,13 @@
 
 桌面版提供 Windows 和 macOS 安装包。下载后按系统提示完成安装；桌面版支持系统托盘和黑胶悬浮球。手机和平板请直接访问[在线版](https://weimomusic.onrender.com/)，或按下方说明添加到主屏幕。
 
-### v1.2.63（当前版本）
+### v1.2.64（当前版本）
+
+- 手机顶栏高度 54 → 70px，歌词严格垂直居中，下方留白更舒展，不再贴着第一张卡片。
+- 「我的」头像卡从墨绿色实色块改为与「今日好音乐」一致的浅色卡片：主题色渐变、细边框、柔和投影，8 套主题全部自动适配。
+- 手机端继续减负：没有新增模糊层，卡片列表与折叠动画只用 `transform/opacity`，滚动保持轻量。
+
+### v1.2.63
 
 - 修复更新后卡在启动页：像素级空白检测改为「显示过一次页面后」才启用，冷启动首帧不再因 PixelCopy 误报而反复重建 WebView。
 - 启动页更快退出：视觉提交只重试一次（500ms），拿不到回执也会直接揭开；新增 15 秒启动兜底日志页，绝不无限停在启动页。
@@ -34,11 +40,11 @@
 
 | 系统 | 下载 |
 | --- | --- |
-| Android（arm64-v8a） | [weimomusic-1.2.63-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.63/weimomusic-1.2.63-android-arm64-v8a.apk) |
-| iPhone / iPad（PWA） | [weimomusic-1.2.63-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.63/weimomusic-1.2.63-iphone.zip) |
-| macOS（Apple 芯片） | [weimomusic-1.2.63-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.63/weimomusic-1.2.63-mac-arm64.dmg) |
-| macOS（Intel） | [weimomusic-1.2.63-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.63/weimomusic-1.2.63-mac-x64.dmg) |
-| Windows（64 位） | [weimomusic-1.2.63-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.63/weimomusic-1.2.63-windows-x64.exe) |
+| Android（arm64-v8a） | [weimomusic-1.2.64-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-android-arm64-v8a.apk) |
+| iPhone / iPad（PWA） | [weimomusic-1.2.64-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-iphone.zip) |
+| macOS（Apple 芯片） | [weimomusic-1.2.64-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-mac-arm64.dmg) |
+| macOS（Intel） | [weimomusic-1.2.64-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-mac-x64.dmg) |
+| Windows（64 位） | [weimomusic-1.2.64-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-windows-x64.exe) |
 
 ## 本地运行
 
