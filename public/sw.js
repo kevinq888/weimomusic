@@ -1,15 +1,17 @@
 // 未末音乐 Service Worker：静态资源缓存优先，页面网络优先；音频 Cache API 缓存（一周过期），
 // 第二次播放直接读本地缓存，不再发起网络请求。
-const CACHE = 'weimomusic.v135';
+const CACHE = 'weimomusic.v136';
 // 音频缓存单独一份，且不随版本更新删除：升级 App 不会丢掉已经缓存的歌曲
 const AUDIO_CACHE = 'weimomusic.audio.v1';
+// 封面/歌手图同样独立缓存，跨版本保留，清静态缓存不会把封面清掉
+const ARTWORK_CACHE = 'weimomusic.artwork.v1';
 const ASSETS = [
   '/',
-  '/projects/source_code/css/site.css?v=20261206-ux51',
-  '/projects/source_code/js/app.js?v=20261206-ux51',
-  '/projects/source_code/js/app-update.js?v=20261206-ux51',
-  '/projects/source_code/js/desktop-download.js?v=20261206-ux51',
-  '/projects/source_code/js/desktop-update.js?v=20261206-ux51',
+  '/projects/source_code/css/site.css?v=20261206-ux52',
+  '/projects/source_code/js/app.js?v=20261206-ux52',
+  '/projects/source_code/js/app-update.js?v=20261206-ux52',
+  '/projects/source_code/js/desktop-download.js?v=20261206-ux52',
+  '/projects/source_code/js/desktop-update.js?v=20261206-ux52',
   '/projects/source_code/picture/logo.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -17,6 +19,8 @@ const ASSETS = [
 ];
 const AUDIO_TTL_MS = 7 * 24 * 60 * 60 * 1000;  // 音频缓存有效期：1 周
 const AUDIO_MAX_ENTRIES = 300;                 // 音频缓存条目上限，超出按最旧淘汰
+const ARTWORK_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 封面缓存有效期：1 周
+const ARTWORK_MAX_ENTRIES = 500;                // 封面缓存条目上限
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -27,7 +31,8 @@ self.addEventListener('activate', event => {
     caches.keys()
       // 只清理旧版本的静态资源缓存；音频缓存（AUDIO_CACHE）跨版本保留
       .then(keys => Promise.all(keys
-        .filter(key => key !== CACHE && key !== AUDIO_CACHE && !key.startsWith('weimomusic.audio.'))
+        .filter(key => key !== CACHE && key !== AUDIO_CACHE && key !== ARTWORK_CACHE &&
+          !key.startsWith('weimomusic.audio.') && !key.startsWith('weimomusic.artwork.'))
         .map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
@@ -43,10 +48,14 @@ self.addEventListener('fetch', event => {
     event.respondWith(handleAudio(request));
     return;
   }
+  // 封面/歌手图：缓存优先，一周内零网络；离线时优先用旧图
+  if (url.pathname.startsWith('/cover/')) {
+    event.respondWith(handleArtwork(request));
+    return;
+  }
   // 其余实时内容不走缓存：搜索、榜单、详情揭示接口
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/download/desktop/') ||
-      url.pathname.startsWith('/ranking/') || url.pathname.startsWith('/search.php') ||
-      url.pathname.startsWith('/cover/')) return;
+      url.pathname.startsWith('/ranking/') || url.pathname.startsWith('/search.php')) return;
   // 静态资源：缓存优先
   if (url.pathname.startsWith('/projects/') || url.pathname.startsWith('/icons/') ||
       url.pathname === '/manifest.webmanifest' || url.pathname === '/sw.js') {
@@ -69,7 +78,7 @@ async function handleAudio(request) {
   // 兼容旧版本：早期音频存在静态缓存里，命中就搬到独立音频缓存，避免升级后重复下载
   if (!hit) {
     for (const key of await caches.keys()) {
-      if (key === AUDIO_CACHE || key === CACHE) continue;
+      if (key === AUDIO_CACHE || key === CACHE || key === ARTWORK_CACHE) continue;
       const legacyCache = await caches.open(key);
       const legacy = await legacyCache.match(request.url);
       if (legacy) {
@@ -150,4 +159,43 @@ async function trimAudioCache(cache) {
   entries.sort((a, b) => a.at - b.at);
   const excess = entries.length - AUDIO_MAX_ENTRIES + 1;
   for (let i = 0; i < excess && i < entries.length; i++) await cache.delete(entries[i].url);
+}
+
+// ---------- 封面缓存 ----------
+async function handleArtwork(request) {
+  const cache = await caches.open(ARTWORK_CACHE);
+  const hit = await cache.match(request.url);
+  if (hit) {
+    const cachedAt = Number(hit.headers.get('x-cached-at') || 0);
+    // 过期也先返回旧封面，后台静默刷新，避免图片白块
+    if (Date.now() - cachedAt >= ARTWORK_TTL_MS) {
+      fetch(request).then(fresh => cacheArtwork(cache, request, fresh)).catch(() => {});
+    }
+    return hit;
+  }
+  try {
+    return await cacheArtwork(cache, request, await fetch(request));
+  } catch {
+    return new Response(null, { status: 504 });
+  }
+}
+
+async function cacheArtwork(cache, request, response) {
+  const type = response.headers.get('content-type') || '';
+  if (!response.ok || !type.startsWith('image/')) return response;
+  const headers = new Headers(response.headers);
+  headers.set('x-cached-at', String(Date.now()));
+  const buffer = await response.arrayBuffer();
+  await trimArtworkCache(cache);
+  try {
+    await cache.put(request.url, new Response(buffer, { status: 200, headers }));
+  } catch {} // 配额满时忽略，仍然返回网络结果
+  return new Response(buffer, { status: 200, headers });
+}
+
+async function trimArtworkCache(cache) {
+  const keys = await cache.keys();
+  if (keys.length < ARTWORK_MAX_ENTRIES) return;
+  const excess = keys.length - ARTWORK_MAX_ENTRIES + 1;
+  for (let i = 0; i < excess && i < keys.length; i++) await cache.delete(keys[i]);
 }

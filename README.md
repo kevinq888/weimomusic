@@ -6,19 +6,27 @@
 
 桌面版提供 Windows 和 macOS 安装包。下载后按系统提示完成安装；桌面版支持系统托盘和黑胶悬浮球。手机和平板请直接访问[在线版](https://weimomusic.onrender.com/)，或按下方说明添加到主屏幕。
 
-### v1.2.64（当前版本）
+### v1.2.65（当前版本）
+
+- 音源不可用或加载失败时先弹出轻提示，约 1 秒后自动切到下一首，不再等用户手动点。
+- 连续多首失败会自动停止（最多连跳 3 首），提示“连续多首音源不可用”，避免无限跳歌；用户重新点播会解除冷却。
+- 封面与歌手图新增独立缓存：7 天有效期、最多 500 张、跨版本保留，离线也能显示，策略与歌曲缓存一致。
+- 手机、桌面 App、网页端共用同一套播放与缓存逻辑。
+
+| 系统 | 下载 |
+| --- | --- |
+| Android（arm64-v8a） | [weimomusic-1.2.65-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.65/weimomusic-1.2.65-android-arm64-v8a.apk) |
+| iPhone / iPad（PWA） | [weimomusic-1.2.65-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.65/weimomusic-1.2.65-iphone.zip) |
+| macOS（Apple 芯片） | [weimomusic-1.2.65-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.65/weimomusic-1.2.65-mac-arm64.dmg) |
+| macOS（Intel） | [weimomusic-1.2.65-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.65/weimomusic-1.2.65-mac-x64.dmg) |
+| Windows（64 位） | [weimomusic-1.2.65-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.65/weimomusic-1.2.65-windows-x64.exe) |
+
+### v1.2.64
 
 - 手机顶栏高度 54 → 70px，歌词严格垂直居中，下方留白更舒展，不再贴着第一张卡片。
 - 「我的」头像卡从墨绿色实色块改为与「今日好音乐」一致的浅色卡片：主题色渐变、细边框、柔和投影，8 套主题全部自动适配。
 - 手机端继续减负：没有新增模糊层，卡片列表与折叠动画只用 `transform/opacity`，滚动保持轻量。
 
-| 系统 | 下载 |
-| --- | --- |
-| Android（arm64-v8a） | [weimomusic-1.2.64-android-arm64-v8a.apk](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-android-arm64-v8a.apk) |
-| iPhone / iPad（PWA） | [weimomusic-1.2.64-iphone.zip](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-iphone.zip) |
-| macOS（Apple 芯片） | [weimomusic-1.2.64-mac-arm64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-mac-arm64.dmg) |
-| macOS（Intel） | [weimomusic-1.2.64-mac-x64.dmg](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-mac-x64.dmg) |
-| Windows（64 位） | [weimomusic-1.2.64-windows-x64.exe](https://github.com/kevinq888/weimomusic/releases/download/v1.2.64/weimomusic-1.2.64-windows-x64.exe) |
 
 ### v1.2.63
 

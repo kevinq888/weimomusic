@@ -41,9 +41,12 @@ function readmeRelease() {
       const downloads = downloadsFrom([...current[2].matchAll(/\]\((https:\/\/[^)]+)\)/g)].map(match => match[1]));
       if (completeRelease(downloads)) return { version: current[1], downloads };
     }
-    // 下载表被放到版本历史之后时，再从全文找一遍
-    const downloads = downloadsFrom([...readme.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map(match => match[1]));
-    if (completeRelease(downloads)) return { version: current ? current[1] : version, downloads };
+    // 下载表被放到版本历史之后时，只认当前版本号的链接，避免回退到上一版
+    const resolved = current ? current[1] : version;
+    const downloads = downloadsFrom([...readme.matchAll(/\]\((https:\/\/[^)]+)\)/g)]
+      .map(match => match[1])
+      .filter(link => link.includes(`/download/v${resolved}/`)));
+    if (completeRelease(downloads)) return { version: resolved, downloads };
   } catch { /* Fall through to the package version. */ }
   return { version, downloads: generatedDownloads(version) };
 }

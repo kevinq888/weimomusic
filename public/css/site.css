@@ -3093,3 +3093,9 @@ button,a,.song-row,.song-card,.personal-song{-webkit-tap-highlight-color:transpa
 @media(prefers-reduced-motion:reduce){
   .settings-panel.has-update .settings-toggle-dot{animation:none}
 }
+
+/* 音源异常提示：不打断操作，提示后自动切歌 */
+.player-toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));z-index:120;max-width:min(86vw,440px);padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--cream);font-size:12px;font-weight:600;line-height:1.45;text-align:center;box-shadow:0 12px 30px rgba(10,30,25,.28);opacity:0;transform:translate(-50%,10px);transition:opacity .18s ease,transform .18s ease;pointer-events:none}
+.player-toast.is-visible{opacity:1;transform:translate(-50%,0)}
+@media(min-width:681px){.player-toast{bottom:116px}}
+@media(prefers-reduced-motion:reduce){.player-toast{transition:none}}

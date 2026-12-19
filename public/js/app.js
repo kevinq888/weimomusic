@@ -75,6 +75,10 @@
   let owner = null;
   let isPlaying = false;
   let playbackError = '';
+  let autoSkipTimer = null;
+  let autoSkipCount = 0;
+  let autoSkipCooling = false;
+  let playerToastTimer = null;
   let playRequestId = 0;
   let playbackTimer;
   let playbackWanted = false;
@@ -1110,6 +1114,73 @@
     syncLyric(currentTime);
   }
   function announce() { if (owner === tabId && current) message('state', { current, playing: isPlaying, ...playbackPosition() }); }
+  function showPlayerToast(text) {
+    let node = document.getElementById('player-toast');
+    if (!node) {
+      node = document.createElement('div');
+      node.id = 'player-toast';
+      node.className = 'player-toast';
+      node.setAttribute('role', 'status');
+      document.body.appendChild(node);
+    }
+    node.textContent = text;
+    node.classList.remove('is-visible');
+    void node.offsetWidth;
+    node.classList.add('is-visible');
+    clearTimeout(playerToastTimer);
+    playerToastTimer = setTimeout(() => node.classList.remove('is-visible'), 2800);
+  }
+  // 音源坏掉时不把用户晾在那儿：提示后自动切下一首，连续失败才停
+  function sourceUnavailable(reason) {
+    if (owner !== tabId) return;
+    if (autoSkipCooling) {
+      playbackError = '连续多首音源不可用，请稍后重试';
+      updatePlayer();
+      return;
+    }
+    if (autoSkipTimer) return;
+    clearTimeout(playbackTimer);
+    playbackTimer = null;
+    playbackWanted = false;
+    reloadPlayback = true;
+    setBuffering(false);
+    isPlaying = false;
+    const list = currentList();
+    if (list.length <= 1) {
+      autoSkipCooling = true;
+      playbackError = `${reason}，暂时无法播放`;
+      updatePlayer();
+      announce();
+      return;
+    }
+    if (autoSkipCount >= Math.min(3, list.length - 1)) {
+      autoSkipCount = 0;
+      autoSkipCooling = true;
+      playbackError = '连续多首音源不可用，请稍后重试';
+      updatePlayer();
+      announce();
+      return;
+    }
+    autoSkipCount += 1;
+    playbackError = `${reason}，正在自动切到下一首…`;
+    updatePlayer();
+    announce();
+    showPlayerToast(`${reason}，自动切到下一首`);
+    autoSkipTimer = setTimeout(() => {
+      autoSkipTimer = null;
+      const queueNow = currentList();
+      if (!queueNow.length) return;
+      const index = queueNow.findIndex(song => sameSong(song, current));
+      const next = queueNow[(index + 1 + queueNow.length) % queueNow.length];
+      if (!next || sameSong(next, current)) {
+        playbackError = '连续多首音源不可用，请稍后重试';
+        updatePlayer();
+        announce();
+        return;
+      }
+      playSong(next, false, true);
+    }, 1100);
+  }
   // 清单里高亮当前曲目（颜色跟随皮肤变量，见 site.css）
   function syncQueueHighlight() {
     const items = document.getElementById('queue-items');
@@ -1305,6 +1376,8 @@
   function pausePlayback() {
     playRequestId++;
     playbackWanted = false;
+    clearTimeout(autoSkipTimer);
+    autoSkipTimer = null;
     if (host.classList.contains('is-buffering')) reloadPlayback = true;
     clearTimeout(playbackTimer);
     playbackTimer = null;
@@ -1322,10 +1395,7 @@
       playbackTimer = null;
       reloadPlayback = true;
       if (recoveryAttempts++ < 1) { requestPlayback(true); return; }
-      pausePlayback();
-      isPlaying = false;
-      playbackError = '播放加载超时，点击播放重试或切换下一首';
-      updatePlayer();
+      sourceUnavailable('加载超时');
       announce();
     }, cacheCached.has(current?.title) ? 15000 : 75000);
   }
@@ -1358,14 +1428,21 @@
       reloadPlayback = true;
       setBuffering(false);
       isPlaying = false;
-      if (error.name !== 'AbortError') playbackError = '音源不可用，请切换下一首';
+      if (error.name !== 'AbortError') sourceUnavailable('音源不可用');
       updatePlayer();
       announce();
     });
     updatePlayer();
   }
-  function playSong(song, expandPanel = true) {
+  function playSong(song, expandPanel = true, automatic = false) {
     if (!validSong(song)) return;
+    clearTimeout(autoSkipTimer);
+    autoSkipTimer = null;
+    // 用户主动点播时解除“连续失败”冷却，允许重新尝试
+    if (!automatic) {
+      autoSkipCooling = false;
+      autoSkipCount = 0;
+    }
     if (owner === tabId && sameSong(current, song)) {
       if (audio.paused) requestPlayback();
       else pausePlayback();
@@ -1934,6 +2011,10 @@
     clearTimeout(playbackTimer);
     playbackTimer = null;
     recoveryAttempts = 0;
+    clearTimeout(autoSkipTimer);
+    autoSkipTimer = null;
+    autoSkipCount = 0;
+    autoSkipCooling = false;
     playbackError = ''; setBuffering(false); isPlaying = true; stateNode.textContent = '正在播放';
     startLyricLoop();
     // Only the backend can confirm a complete disk cache entry.
@@ -1945,16 +2026,8 @@
   audio.addEventListener('waiting', () => { if (owner === tabId && playbackWanted) { setBuffering(true); stateNode.textContent = '缓冲中…'; watchPlayback(); } });
   audio.addEventListener('stalled', () => { if (playbackWanted && !playbackTimer) watchPlayback(); });
   audio.addEventListener('error', () => {
-    clearTimeout(playbackTimer);
-    playbackTimer = null;
-    playbackWanted = false;
-    reloadPlayback = true;
-    setBuffering(false);
-    if (owner === tabId) {
-      isPlaying = false;
-      playbackError = '音源不可用，请切换下一首';
-      updatePlayer(); announce();
-    }
+    if (owner !== tabId) return;
+    sourceUnavailable('音源不可用');
   });
   audio.addEventListener('ended', () => {
     if (owner !== tabId) return;
