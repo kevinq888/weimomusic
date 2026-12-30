@@ -116,7 +116,38 @@ async function neteaseLyric(item) {
   return lyric;
 }
 
+// 海外线路（Render 新加坡/美国）访问 QQ 与网易云会 500/被墙，lrclib 全球可达且带逐句时间轴
+const LRCLIB_UA = 'WeimoMusic/1.0 (https://weimomusic.onrender.com)';
+
+async function lrclibLyric(artist, song) {
+  const params = new URLSearchParams({ track_name: song });
+  if (artist) params.set('artist_name', artist);
+  const headers = { 'User-Agent': LRCLIB_UA };
+  // get：精确命中，返回体积小、最快
+  try {
+    const data = await getJson(`https://lrclib.net/api/get?${params}`, 'https://lrclib.net/', { headers });
+    const synced = String(data?.syncedLyrics || '').trim();
+    if (synced) return synced;
+  } catch {}
+  try {
+    const list = await getJson(`https://lrclib.net/api/search?${params}`, 'https://lrclib.net/', { headers });
+    const best = (Array.isArray(list) ? list : [])
+      .map(item => ({
+        lyric: String(item?.syncedLyrics || '').trim(),
+        value: score(item?.trackName || item?.name || '', item?.artistName || '', artist, song),
+      }))
+      .filter(item => item.lyric && item.value >= 4)
+      .sort((a, b) => b.value - a.value)[0];
+    return best ? best.lyric : '';
+  } catch {}
+  return '';
+}
+
 async function fetchLyric(artist, song) {
+  try {
+    const lyric = await lrclibLyric(artist, song);
+    if (lyric) return lyric;
+  } catch {}
   try {
     for (const candidate of await qqSearch(artist, song)) {
       const lyric = await qqLyric(candidate).catch(() => '');
