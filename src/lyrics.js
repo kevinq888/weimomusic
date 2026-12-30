@@ -78,10 +78,14 @@ function score(title, artists, artist, song) {
 
 async function qqSearch(artist, song) {
   const query = `${song} ${artist}`.trim();
-  const data = await getJson(`https://c.y.qq.com/soso/fcgi-bin/client_search_cp?w=${encodeURIComponent(query)}&format=json&n=10`, 'https://y.qq.com/');
-  const list = data?.data?.song?.list || [];
+  // 旧搜索接口 client_search_cp 已稳定返回 500，改用 smartbox（返回 mid，歌词接口仍可用）
+  const data = await getJson(
+    `https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?key=${encodeURIComponent(query)}&format=json&inCharset=utf8&outCharset=utf-8`,
+    'https://y.qq.com/'
+  );
+  const list = data?.data?.song?.itemlist || [];
   return list
-    .map(item => ({ mid: item.songmid, value: score(item.songname || '', (item.singer || []).map(s => s.name).join(' '), artist, song) }))
+    .map(item => ({ mid: item.mid, value: score(item.name || '', item.singer || '', artist, song) }))
     .filter(item => item.mid && item.value >= 4)
     .sort((a, b) => b.value - a.value)
     .slice(0, 3);
