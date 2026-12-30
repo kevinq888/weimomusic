@@ -1007,6 +1007,26 @@
       lyricFrame = 0;
     }
   }
+  // 服务端取不到歌词时的兜底：浏览器直接问 lrclib（支持跨域），保证海外部署也有歌词
+  function lrclibLyric(artist, name) {
+    const params = new URLSearchParams({ track_name: name });
+    if (artist) params.set('artist_name', artist);
+    const synced = data => (data && typeof data.syncedLyrics === 'string' ? data.syncedLyrics.trim() : '');
+    return fetch(`https://lrclib.net/api/get?${params}`)
+      .then(response => (response.ok ? response.json() : null))
+      .then(synced)
+      .catch(() => '')
+      .then(hit => {
+        if (hit) return hit;
+        return fetch(`https://lrclib.net/api/search?${params}`)
+          .then(response => (response.ok ? response.json() : []))
+          .then(list => {
+            const best = (Array.isArray(list) ? list : []).find(item => synced(item));
+            return best ? synced(best) : '';
+          })
+          .catch(() => '');
+      });
+  }
   function loadLyrics(song) {
     if (!lyricNode) return;
     const id = song ? String(song.id) : '';
@@ -1027,8 +1047,9 @@
     const name = song.song || displayTitle(song);
     fetch(`/api/lyrics?artist=${encodeURIComponent(artist)}&song=${encodeURIComponent(name)}`)
       .then(response => response.json())
-      .then(data => {
-        const lines = parseLrc(data && data.lrc);
+      .then(data => (data && data.lrc) || lrclibLyric(artist, name))
+      .then(lrc => {
+        const lines = parseLrc(lrc);
         lyricCache.set(id, lines);
         if (request !== lyricRequest) return;
         lyricLines = lines;
