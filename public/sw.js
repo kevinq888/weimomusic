@@ -1,17 +1,17 @@
 // 未末音乐 Service Worker：静态资源缓存优先，页面网络优先；音频 Cache API 缓存（一周过期），
 // 第二次播放直接读本地缓存，不再发起网络请求。
-const CACHE = 'weimomusic.v138';
+const CACHE = 'weimomusic.v139';
 // 音频缓存单独一份，且不随版本更新删除：升级 App 不会丢掉已经缓存的歌曲
 const AUDIO_CACHE = 'weimomusic.audio.v1';
 // 封面/歌手图同样独立缓存，跨版本保留，清静态缓存不会把封面清掉
 const ARTWORK_CACHE = 'weimomusic.artwork.v1';
 const ASSETS = [
   '/',
-  '/projects/source_code/css/site.css?v=20261230-r266',
-  '/projects/source_code/js/app.js?v=20261230-r266',
-  '/projects/source_code/js/app-update.js?v=20261230-r266',
-  '/projects/source_code/js/desktop-download.js?v=20261230-r266',
-  '/projects/source_code/js/desktop-update.js?v=20261230-r266',
+  '/projects/source_code/css/site.css?v=20261230-r267',
+  '/projects/source_code/js/app.js?v=20261230-r267',
+  '/projects/source_code/js/app-update.js?v=20261230-r267',
+  '/projects/source_code/js/desktop-download.js?v=20261230-r267',
+  '/projects/source_code/js/desktop-update.js?v=20261230-r267',
   '/projects/source_code/picture/logo.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
